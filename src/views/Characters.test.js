@@ -126,7 +126,7 @@ describe('Characters view', () => {
     await fireEvent.change(screen.getByLabelText('Specialization'), { target: { value: 'Arms' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Save character' }))
     expect(screen.queryByRole('region', { name: 'Your first character' })).toBeNull()
-    await fireEvent.click(screen.getByRole('button', { name: 'Continue to availability' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Set availability' }))
     expect(app.view).toBe('availability')
   })
 

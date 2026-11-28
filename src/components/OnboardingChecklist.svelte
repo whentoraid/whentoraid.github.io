@@ -11,7 +11,7 @@
 {:else}
   <section class="panel onboarding" aria-label="Getting ready to raid">
     <h2>Get ready for raid planning</h2>
-    <p>Add your character, give an availability answer, and learn how to confirm your raid spot.</p>
+    <p>Add your character and give your first answer. Practice confirming a roster spot if you want to.</p>
     <button class="primary tutorial-start" onclick={() => (app.tutorialRequested = true)}
       >Start guided tutorial</button
     >
@@ -25,7 +25,7 @@
               onclick={() => {
                 app.data = { ...app.data, currentWeek: weekIso }
                 app.view = step.view
-              }}>{step.id === 'character' ? 'Add character' : 'Set availability'}</button
+              }}>{step.id === 'character' ? 'Add character' : step.action}</button
             >
           {/if}
         </li>

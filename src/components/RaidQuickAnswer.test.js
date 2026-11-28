@@ -92,19 +92,35 @@ test('one atomic save carries Late and a per-raid spec without optimistic checki
 })
 
 test('answers saved through Discord display their canonical state and spec', async () => {
+  const onanswerstate = vi.fn()
   services.listRaidSignups.mockResolvedValue([row(), { ...row('absent'), member_id: 'm1' }])
-  render(RaidQuickAnswer, { memberId: 'm0', weekIso: SEED_WEEK, now: NOW })
+  render(RaidQuickAnswer, { memberId: 'm0', weekIso: SEED_WEEK, now: NOW, onanswerstate })
   expect(await screen.findByRole('button', { name: 'Change answer' })).toBeTruthy()
   expect(screen.getByText(/Your answer/).textContent).toContain('arriving late')
   expect(screen.getByText(/^Signed up as/).textContent).toContain('Stoneguard')
   expect(screen.getByText(/^Signed up as/).textContent).toContain('Arms')
+  expect(onanswerstate).toHaveBeenLastCalledWith(true)
+})
+
+test('offline availability overlap is not shown as a saved signup', async () => {
+  sync.remote.guildId = null
+  app.data.weeks[SEED_WEEK].checkins.m0 = createSeedState().weeks[SEED_WEEK].checkins.m0
+  const onanswerstate = vi.fn()
+  render(RaidQuickAnswer, { memberId: 'm0', weekIso: SEED_WEEK, now: NOW, onanswerstate })
+  expect(screen.queryByRole('button', { name: 'Change answer' })).toBeNull()
+  expect(onanswerstate).toHaveBeenLastCalledWith(false)
+  await fireEvent.click(button('Maybe'))
+  expect(onanswerstate).toHaveBeenLastCalledWith(true)
+  expect(screen.getByRole('button', { name: 'Change answer' })).toBeTruthy()
+  toast.action.run()
+  await vi.waitFor(() => expect(onanswerstate).toHaveBeenLastCalledWith(false))
 })
 
 test('a lost response keeps the same request ID and arguments on retry', async () => {
   services.saveRaidAnswer.mockRejectedValueOnce(new Error('Connection interrupted'))
   await open()
   const before = app.data
-  await fireEvent.click(button('Tentative'))
+  await fireEvent.click(button('Maybe'))
   await screen.findByRole('alert')
   expect(app.data).toBe(before)
   expect(screen.queryByText('Saved · shared with your guild')).toBeNull()

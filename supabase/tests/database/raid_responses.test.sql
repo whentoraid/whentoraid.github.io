@@ -60,7 +60,7 @@ select is((select status from public.get_raid_responses((select id from g), '202
 select lives_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'unavailable', ' Sick ') $$,
   'and can change it to a late problem');
 select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '2999', 'confirmed') $$,
-  '40001', null, 'a response to an earlier publication is refused');
+  'PT409', null, 'a response to an earlier publication is refused');
 select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'maybe') $$,
   '22023', null, 'only known statuses are accepted');
 select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'unavailable', repeat('x', 501)) $$,
@@ -116,7 +116,7 @@ select public.apply_guild_changes((select id from g), (select revision from revi
 ));
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b1');
 select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '5000', 'confirmed') $$,
-  '40001', null, 'a cancelled raid takes no responses');
+  'PT409', null, 'a cancelled raid takes no responses');
 
 reset role;
 select ok(not has_function_privilege('anon', 'public.save_raid_response(uuid,date,text,text,text,text)', 'execute'),

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { app } from '../lib/app.svelte.js'
 import { display } from '../lib/display.svelte.js'
 import { createSeedState, SEED_WEEK } from '../lib/seed.js'
-import { getCheckin, saveAvailabilityTemplate } from '../lib/model.js'
+import { getCheckin, pauseAvailabilityTemplate, saveAvailabilityTemplate } from '../lib/model.js'
 import { slotWindow } from '../lib/grid.js'
 import UsualScheduleEditor from './UsualScheduleEditor.svelte'
 
@@ -70,4 +70,17 @@ test('background guild updates do not erase the open draft', async () => {
   await fireEvent.click(screen.getByRole('button', { name: 'Save usual schedule' }))
   expect(app.data.templates.m0.slots).toEqual(expect.arrayContaining([0, 1]))
   expect(app.data.guild.name).toBe('Updated guild name')
+})
+
+test('editing a paused schedule preserves its stored times and only resumes when saved', async () => {
+  app.data = pauseAvailabilityTemplate(app.data, 'm0', SEED_WEEK).state
+  const before = app.data
+  const slots = [...app.data.templates.m0.slots]
+  const weekly = getCheckin(app.data, SEED_WEEK, 'm0')
+  open()
+  expect(app.data).toBe(before)
+  await fireEvent.click(screen.getByRole('button', { name: 'Save usual schedule' }))
+  expect(app.data.templates.m0.slots).toEqual(slots)
+  expect(app.data.templates.m0.pausedFrom).toBeUndefined()
+  expect(getCheckin(app.data, SEED_WEEK, 'm0')).toEqual(weekly)
 })

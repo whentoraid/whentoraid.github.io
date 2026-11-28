@@ -79,9 +79,10 @@ test('phone navigation and character choices remain accessible without scrolling
 }) => {
   test.skip(!isMobile, 'Phone navigation and availability sections')
   await page.goto('./#/availability')
-  await page.getByRole('tab', { name: 'Raid & characters' }).click()
+  await expect(page.getByRole('checkbox', { name: /Participate in/ })).toBeHidden()
+  await page.locator('.raid-preferences > summary').click()
   await expect(page.getByRole('checkbox', { name: /Participate in/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Weekly availability' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'This week’s available times' })).toBeVisible()
   await navigate(page, 'Guild members')
   await expect(page.getByRole('heading', { name: 'Guild members' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'More', exact: true })).toHaveAttribute(

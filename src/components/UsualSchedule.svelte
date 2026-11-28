@@ -10,18 +10,13 @@
   import { own } from '../lib/ids.js'
   import {
     confirmAvailabilityTemplate,
-    pauseAvailabilityTemplate,
     removeAvailabilityTemplate,
-    resumeAvailabilityTemplate,
     REVIEW_WEEK_OPTIONS,
-    saveAvailabilityTemplate,
     setAvailabilityTemplateEnd,
     setAvailabilityTemplateReview,
-    useAvailabilityTemplate,
   } from '../lib/model.js'
-  import { personalRaids } from '../lib/personal-raids.js'
   import { canManage } from '../lib/remote/sync.svelte.js'
-  import { addDays, daysBetween, formatMonthDay, mondayOf, todayIso } from '../lib/time.js'
+  import { addDays, formatMonthDay, mondayOf, todayIso } from '../lib/time.js'
   import { offerUndo, showToast } from '../lib/toast.svelte.js'
   import { untrack } from 'svelte'
   import Icon from './Icon.svelte'
@@ -45,31 +40,9 @@
   const weeks = $derived(Array.from({ length: WEEKS_AHEAD }, (_, i) => addDays(firstWeek, 7 * i)))
   const weekLabel = (week) => `week of ${formatMonthDay(week)}`
 
-  /** A pause that is on now or still to come; one that already ended leaves the form available. */
-  const pause = $derived(
-    template?.pausedFrom && (!template.pausedUntil || template.pausedUntil > thisWeek)
-      ? { from: template.pausedFrom, until: template.pausedUntil ?? null }
-      : null,
-  )
   const reviewDue = $derived(templateNeedsReview(template, today))
   /** Opens by itself when a review is due; after that the member decides. */
   let expanded = $state(untrack(() => reviewDue))
-
-  let pauseFrom = $state('')
-  let pauseUntil = $state('')
-  const from = $derived(pauseFrom || firstWeek)
-  const until = $derived(pauseUntil && pauseUntil > from ? pauseUntil : null)
-  /** Published places in the weeks a pause would cover: pausing does not withdraw from them. */
-  const rosteredDuring = $derived(
-    personalRaids(app.data, memberId).filter(
-      (item) => item.assignment && item.weekIso >= from && (!until || item.weekIso < until),
-    ),
-  )
-  const pausePreview = $derived.by(() => {
-    if (!until) return `From the ${weekLabel(from)}, every week counts as away until you resume.`
-    const count = daysBetween(from, until) / 7
-    return `${count} ${count === 1 ? 'week' : 'weeks'} (${formatMonthDay(from)} – ${formatMonthDay(addDays(until, -1))}) count as away.`
-  })
 
   /** Apply a change unless it would alter a week whose check-ins closed; Undo restores the last state. */
   function change(next, message) {
@@ -82,34 +55,6 @@
     }
     app.data = next
     offerUndo(message, previous)
-  }
-
-  function changeTemplate(action) {
-    if (action === 'save')
-      return change(
-        saveAvailabilityTemplate(app.data, weekIso, memberId),
-        'Usual schedule saved for new weeks.',
-      )
-    if (action === 'remove')
-      return change(
-        removeAvailabilityTemplate(app.data, memberId),
-        'Usual schedule removed. Saved weeks are unchanged.',
-      )
-    change(useAvailabilityTemplate(app.data, weekIso, memberId), 'Usual schedule applied to this week.')
-  }
-
-  function takeBreak(event) {
-    event.preventDefault()
-    const result = pauseAvailabilityTemplate(app.data, memberId, from, until)
-    if (result.error) return showToast(result.error)
-    change(result.state, 'Usual schedule paused. Your times are kept for when you resume.')
-  }
-
-  function resume() {
-    change(
-      resumeAvailabilityTemplate(app.data, memberId, firstWeek),
-      `Usual schedule resumed from the ${weekLabel(firstWeek)}.`,
-    )
   }
 
   function setEnd(event) {
@@ -132,21 +77,10 @@
 
 <details class="usual-schedule" bind:open={expanded}>
   <summary
-    ><span
-      ><Icon name="repeat" size={17} /> Usual schedule{pause && pause.from <= thisWeek
-        ? ' · paused'
-        : ''}</span
-    ><small>Repeats weekly. Pause it to skip whole weeks until you resume.</small></summary
+    ><span><Icon name="repeat" size={17} /> More schedule options</span><small
+      >Review reminders, last week, and removal.</small
+    ></summary
   >
-  <div class="buttons">
-    <button onclick={() => changeTemplate('save')}>Save as usual schedule</button>
-    {#if template}
-      <button disabled={templateFor(template, weekIso) === null} onclick={() => changeTemplate('use')}
-        >Use usual schedule this week</button
-      >
-      <button onclick={() => changeTemplate('remove')}>Remove usual schedule</button>
-    {/if}
-  </div>
   {#if template}
     <p class="note">
       Usual schedule saved in {template.timezone}, from the week of {formatMonthDay(template.fromWeek)}.
@@ -174,51 +108,6 @@
       </div>
     </section>
 
-    <section class="schedule-part" aria-label="Take a break">
-      {#if pause}
-        <p role="status">
-          Paused from the {weekLabel(pause.from)}{pause.until
-            ? ` until the ${weekLabel(pause.until)}`
-            : ' until you resume'}. Paused weeks count as away; your times are kept.
-        </p>
-        <button onclick={resume}
-          >{pause.from > firstWeek ? 'Cancel this break' : `Resume from the ${weekLabel(firstWeek)}`}</button
-        >
-      {:else}
-        <form class="pause-form" onsubmit={takeBreak}>
-          <label class="field"
-            >Pause starting
-            <select bind:value={pauseFrom}>
-              {#each weeks as week (week)}<option value={week === firstWeek ? '' : week}
-                  >Week of {formatMonthDay(week)}</option
-                >{/each}
-            </select></label
-          >
-          <label class="field"
-            >Resume on (optional)
-            <select bind:value={pauseUntil}>
-              <option value="">No date · until I resume it</option>
-              {#each weeks.filter((week) => week > from) as week (week)}<option value={week}
-                  >Week of {formatMonthDay(week)}</option
-                >{/each}
-            </select></label
-          >
-          <button>Take a break</button>
-        </form>
-        <p class="note">
-          {pausePreview} Your times stay saved and you won’t be reminded. This affects the usual schedule only;
-          it does not change a published roster.
-        </p>
-        {#if rosteredDuring.length}
-          <p class="warning">
-            You’re on the roster for {rosteredDuring
-              .map((item) => `${item.raid.name} (${formatMonthDay(item.weekIso)})`)
-              .join(', ')}. A break doesn’t take you off it: tell your officers from Raids.
-          </p>
-        {/if}
-      {/if}
-    </section>
-
     <section class="schedule-part" aria-label="Last week of your usual schedule">
       <label class="field"
         >Last week it applies
@@ -233,9 +122,22 @@
         </select></label
       >
       <p class="note">
-        After this week, you’ll be asked for your times again. Later weeks are left unanswered, not marked
-        away.
+        After the selected last week, weeks without a saved answer are unanswered, not marked away. Saved
+        weekly answers and published roster places stay unchanged.
       </p>
+    </section>
+    <section class="schedule-part" aria-label="Remove usual schedule">
+      <p class="note">
+        Removing this schedule also removes its pause and prior template. Saved weekly answers and published
+        rosters stay unchanged; weeks that inherited times will need an answer.
+      </p>
+      <button
+        onclick={() =>
+          change(
+            removeAvailabilityTemplate(app.data, memberId),
+            'Usual schedule removed. Saved weekly answers are unchanged.',
+          )}>Remove usual schedule</button
+      >
     </section>
   {/if}
 </details>
@@ -258,12 +160,7 @@
   .schedule-part p {
     margin: 0 0 0.5rem;
   }
-  .pause-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 0.5rem 1rem;
-  }
+
   .inline {
     display: inline-flex;
     align-items: center;

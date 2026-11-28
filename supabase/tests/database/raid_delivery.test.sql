@@ -108,7 +108,7 @@ select is((select job -> 'payload' -> 'team' from t),
 select is((select job -> 'payload' -> 'targets' from t), '[2,4,14]'::jsonb, 'the roster card gets the role targets');
 select is(public.claim_discord_delivery((select guild from t)), null, 'one delivery at a time per guild');
 select throws_ok($$ select public.checkpoint_discord_delivery((select (job->>'id')::uuid from t), gen_random_uuid(), '["1300000000000000001"]') $$,
-  '40001', null, 'a stale lease cannot record messages');
+  'PT409', null, 'a stale lease cannot record messages');
 select lives_ok($$ select public.checkpoint_discord_delivery((select (job->>'id')::uuid from t),
   (select (job->>'lease_token')::uuid from t), '["1300000000000000001"]') $$, 'the worker records the message id');
 select public.finish_discord_delivery((select (job->>'id')::uuid from t), (select (job->>'lease_token')::uuid from t),

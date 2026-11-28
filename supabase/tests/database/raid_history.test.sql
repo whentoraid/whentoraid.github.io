@@ -39,15 +39,15 @@ select pg_temp.claims('00000000-0000-0000-0000-0000000000e1');
 insert into public.plans (guild_id, week, raid_id, start, team, locked, attendance, cancelled)
   select guild, week, 'raid-20', start_ms, '[{"memberId": "m-ash", "characterId": "c-ash", "role": "Tank"}]',
     '[]', '{}', false from t;
-select is((select actor_name || ':' || kind || ':' || visibility from public.raid_history),
+select is((select actor_name || ':' || kind || ':' || visibility from public.raid_history where guild_id = (select guild from t)),
   'Sam:draft:officers', 'a new draft roster is recorded for officers, naming who made it');
 
 update public.plans set team = team || '[{"memberId": "m-bo", "characterId": "c-bo", "role": "Healer"}]'
   where guild_id = (select guild from t);
 update public.plans set team = '[{"memberId": "m-bo", "characterId": "c-bo", "role": "Healer"}]'
   where guild_id = (select guild from t);
-select is((select count(*)::int from public.raid_history), 1, 'one officer’s quick edits merge into one change');
-update t set first = (select id from public.raid_history);
+select is((select count(*)::int from public.raid_history where guild_id = (select guild from t)), 1, 'one officer’s quick edits merge into one change');
+update t set first = (select id from public.raid_history where guild_id = (select guild from t));
 
 -- An officer explains it; later edits start a new entry instead of rewriting the explained one.
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
@@ -60,7 +60,7 @@ update public.plans set
     'startSlot', 2, 'raidName', '20-player Raid', 'targets', '[2,4,14]'::jsonb, 'team', team)
   where guild_id = (select guild from t);
 select is((select kind || ':' || visibility || ':' || array_to_string(affects, ',') from public.raid_history
-  where kind = 'published'), 'published:members:m-bo', 'publishing is recorded for the players on it');
+  where guild_id = (select guild from t) and kind = 'published'), 'published:members:m-bo', 'publishing is recorded for the players on it');
 
 update public.plans set
   team = '[{"memberId": "m-ash", "characterId": "c-ash", "role": "Tank"}]',
@@ -68,13 +68,13 @@ update public.plans set
     'team', '[{"memberId": "m-ash", "characterId": "c-ash", "role": "Tank"}]'::jsonb)
   where guild_id = (select guild from t);
 select is((select before->'team'->0->>'memberId' from public.raid_history
-  where kind = 'published' and details->>'republished' = 'true'), 'm-bo',
+  where guild_id = (select guild from t) and kind = 'published' and details->>'republished' = 'true'), 'm-bo',
   'a republication keeps the roster it replaced, for restoring');
-select is((select count(*)::int from public.raid_history where kind = 'draft'), 2,
+select is((select count(*)::int from public.raid_history where guild_id = (select guild from t) and kind = 'draft'), 2,
   'an explained change is not merged into later edits');
 
 update public.plans set attendance = '{"m-ash": "noshow"}' where guild_id = (select guild from t);
-select is((select details->'attendance'->'m-ash'->>'to' from public.raid_history where kind = 'attendance'),
+select is((select details->'attendance'->'m-ash'->>'to' from public.raid_history where guild_id = (select guild from t) and kind = 'attendance'),
   'noshow', 'attendance changes are recorded');
 update public.plans set cancelled = true where guild_id = (select guild from t);
 

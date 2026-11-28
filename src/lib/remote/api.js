@@ -14,10 +14,13 @@ const FRIENDLY_ERRORS = {
   PGRST116: 'That guild could not be found, or you are not a member.',
 }
 
-/** An Error with a message fit for a toast; `code` keeps the database's code. */
+/** A toast-ready Error; application conflicts retain the sync layer's existing 40001 code. */
 export function friendlyError(error) {
-  const message = FRIENDLY_ERRORS[error?.code] ?? error?.message ?? 'Something went wrong.'
-  return Object.assign(new Error(message), { code: error?.code })
+  // Keep the sync/recovery contract compatible with both old and migrated databases.
+  // PT409 is an application conflict; using 40001 on the wire can make PostgREST retry forever.
+  const code = error?.code === 'PT409' ? '40001' : error?.code
+  const message = FRIENDLY_ERRORS[code] ?? error?.message ?? 'Something went wrong.'
+  return Object.assign(new Error(message), { code })
 }
 
 function check({ data, error }) {

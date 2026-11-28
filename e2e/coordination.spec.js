@@ -76,7 +76,9 @@ test('a weekly schedule creates drafts without publishing, and rules are saved p
   await expect(calendar.getByRole('button', { name: /Draft/ })).toHaveCount(0)
 })
 
-test('players mark tentative times and away dates without losing their usual times', async ({ page }) => {
+test('players mark tentative times and away dates without losing their usual times', async ({
+  page,
+}, testInfo) => {
   await page.goto('./#/availability')
   await page.getByText('More time options', { exact: true }).click()
   await page.getByRole('button', { name: 'Paint grid', exact: true }).click()
@@ -90,13 +92,14 @@ test('players mark tentative times and away dates without losing their usual tim
 
   const before = checkin.ranges
   await expand(page, 'Away dates')
-  await page.getByLabel('From', { exact: true }).fill(SEED_WEEK)
+  await page.getByLabel('Away from', { exact: true }).fill(SEED_WEEK)
   await page.getByLabel('To', { exact: true }).fill('2026-09-29')
   await page.getByRole('button', { name: 'Mark away' }).click()
   await expect(page.getByText('Away this week: Sep 28, Sep 29.')).toBeVisible()
   checkin = (await saved(page)).weeks[SEED_WEEK].checkins.m0
   expect(checkin.absentDates).toEqual([SEED_WEEK, '2026-09-29'])
   expect(checkin.ranges).toEqual(before)
+  await page.screenshot({ path: testInfo.outputPath('advanced-schedule.png'), fullPage: true })
 
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByText(/Away this week/)).toBeHidden()

@@ -7,9 +7,9 @@
   import Icon from '../components/Icon.svelte'
   import WeekBar from '../components/WeekBar.svelte'
   import RaidSelector from '../components/RaidSelector.svelte'
-  import SectionTabs from '../components/SectionTabs.svelte'
   import UsualScheduleEditor from '../components/UsualScheduleEditor.svelte'
   import UsualSchedule from '../components/UsualSchedule.svelte'
+  import UsualSchedulePause from '../components/UsualSchedulePause.svelte'
   import Modal from '../components/Modal.svelte'
   import { getRaid } from '../lib/raids.js'
   import { app } from '../lib/app.svelte.js'
@@ -55,7 +55,7 @@
     readAvailabilityPreferences(preferenceScope, { editor: defaultEditor, section: 'times' }),
   )
   const editor = $derived(preferences.editor)
-  const mobileSection = $derived(preferences.section)
+  let raidPreferencesOpen = $state(false)
   function chooseView(key, value) {
     preferences = { ...preferences, [key]: value }
     saveAvailabilityPreference(preferenceScope, key, value)
@@ -98,11 +98,11 @@
   const deadlineAhead = $derived(deadline !== null && now < deadline)
 
   const status = $derived.by(() => {
-    if (!checkin.checkedIn) return 'Not checked in yet Â· mark your times and they save automatically'
+    if (!checkin.checkedIn) return 'Not checked in yet · mark your times and they save automatically'
     if (checkin.ranges.length === 0 && checkin.tentativeRanges?.length)
-      return 'Checked in Â· only tentative times this week'
-    if (checkin.ranges.length === 0) return 'Checked in Â· no available times saved'
-    return 'Checked in Â· changes save automatically and count right away'
+      return 'Checked in · only tentative times this week'
+    if (checkin.ranges.length === 0) return 'Checked in · no available times saved'
+    return 'Checked in · changes save automatically and count right away'
   })
 
   /** What painting marks. Preferred times are firm; tentative times never count as firm. */
@@ -113,11 +113,9 @@
   const usual = $derived(own(app.data.templates, memberId))
   const canResetToUsual = $derived(Boolean(checkin.checkedIn && templateFor(usual, weekIso)))
   function editThisWeek() {
-    chooseView('section', 'times')
     document.querySelector('.day-editor summary, .availability-times [role=grid] button')?.focus()
   }
   function markAway() {
-    chooseView('section', 'times')
     const panel = document.querySelector('.away-dates')
     if (panel) {
       panel.open = true
@@ -222,7 +220,7 @@
       label: 'Undo',
       run: () => {
         if (stableJson(saved(app.data)) !== stableJson(after)) {
-          showToast('Canâ€™t undo: your availability has changed since.')
+          showToast('Can’t undo: your availability has changed since.')
           return
         }
         app.data = restoreCheckin(app.data, week, member, before)
@@ -247,7 +245,7 @@
   icon="calendar"
   eyebrow="YOUR WEEK, YOUR WAY"
   title="When can you raid?"
-  subtitle="Choose your times and characters."
+  subtitle="Set your available times for this week or save a usual schedule."
 >
   {#snippet action()}<span class="badge checkin-badge" class:success={checkin.checkedIn}
       ><Icon name={checkin.checkedIn ? 'check' : 'clock'} size={15} />
@@ -262,22 +260,22 @@
     <div>
       <strong>{checkin.paused ? 'Usual schedule paused' : 'Your usual schedule is saved'}</strong>
       <small
-        >{availabilitySource(app.data, weekIso, memberId)} Â· One-off changes keep future weeks unchanged.</small
+        >{availabilitySource(app.data, weekIso, memberId)} · One-off changes keep future weeks unchanged.</small
       >
     </div>
     <div class="buttons">
       <button disabled={closed} onclick={editThisWeek}>Change this week</button>
       <button onclick={() => (usualOpen = true)}>Change my usual schedule</button>
-      <button disabled={closed} onclick={markAway}>Mark away</button>
+      <button onclick={markAway}>Away dates</button>
       {#if canResetToUsual}
         <button disabled={closed} onclick={() => (resetConfirm = true)}>Reset this week to usual times</button
         >
       {/if}
     </div>
   {:else if checkin.ranges.length && !closed}
-    <button onclick={repeatWeek}>Repeat these times each week</button>
+    <button onclick={repeatWeek}>Repeat weekly</button>
   {:else}
-    <button onclick={() => (usualOpen = true)}>Set my usual schedule</button>
+    <button onclick={() => (usualOpen = true)}>Repeat weekly</button>
   {/if}
 </section>
 <UsualScheduleEditor
@@ -303,23 +301,23 @@
   <OnboardingChecklist {memberId} {weekIso} />
 {:else if firstVisit && !answered}
   <p class="note first-answer">
-    Your times are in <strong>{zoneName}</strong>, where itâ€™s {zoneClock} now. Mark when you can raid, or choose
-    <em>Canâ€™t make it this week</em>. Either answer completes your setup.
+    Your times are in <strong>{zoneName}</strong>, where it’s {zoneClock} now. Mark when you can raid, or choose
+    <em>Can’t make it this week</em>. Either answer completes your setup.
   </p>
 {:else if firstVisit && answered}
   <section class="panel setup-done" aria-label="Setup complete">
-    <h2>Youâ€™re set for raid planning</h2>
+    <h2>You’re set for raid planning</h2>
     <ul>
       <li>
-        Character: <strong>{mainCharacter?.name}</strong> Â· {mainCharacter?.spec}
+        Character: <strong>{mainCharacter?.name}</strong> · {mainCharacter?.spec}
         {mainCharacter?.class}
       </li>
       <li>Times in: <strong>{zoneName}</strong></li>
       <li>This week: <strong>{weekStatus(app.data, weekIso, memberId)}</strong></li>
     </ul>
     <p>
-      Your officers can now consider you for the roster. Signing up doesnâ€™t guarantee a place: when a roster
-      with you on it is published, it appears in Raids for you to confirm.
+      Your officers can now plan around your times. Answer announced raids in Raids; availability does not
+      guarantee a place. When a roster with you on it is published, it appears in Raids for you to confirm.
     </p>
     <button class="primary" onclick={() => (app.view = 'home')}>Go to Raids</button>
   </section>
@@ -336,35 +334,23 @@
   </p>
 {/if}
 
-<div class="mobile-availability-tabs">
-  <SectionTabs
-    id="availability"
-    label="Your check-in"
-    tabs={[
-      { id: 'times', label: 'Your times' },
-      { id: 'characters', label: 'Raid & characters' },
-    ]}
-    value={mobileSection}
-    onselect={(value) => chooseView('section', value)}
-  />
-</div>
-<div class="availability-layout" data-mobile-section={mobileSection}>
+<div class="schedule-layout">
   <div
     class="panel availability-times"
     id="availability-panel-times"
-    role="tabpanel"
-    aria-labelledby="availability-tab-times"
+    role="region"
+    aria-label="This week’s available times"
     inert={closed}
   >
     <div class="availability-heading">
       <div>
-        <h2>Weekly availability</h2>
+        <h2>This week’s available times</h2>
       </div>
     </div>
     <!-- Stays in view on long phone forms: which week this edits, what it covers, and whether it saved. -->
     <div class="availability-save">
       <p class="edit-scope">
-        Week of {formatWeekRange(weekIso)} Â· applies to {app.data.settings.raids.length === 1
+        Week of {formatWeekRange(weekIso)} · This week only · helps plan {app.data.settings.raids.length === 1
           ? app.data.settings.raids[0].name
           : `all ${app.data.settings.raids.length} raids`}
       </p>
@@ -395,9 +381,17 @@
     >
       <summary
         ><span>More time options</span>
-        <span>Â· {kind === 'firm' ? 'Available times' : KIND_LABELS[kind]}</span></summary
+        <span
+          >· {kind === 'firm' ? 'Available times' : KIND_LABELS[kind]}{checkin.preferredRanges?.length ||
+          checkin.tentativeRanges?.length
+            ? ' · additional times saved'
+            : ''}</span
+        ></summary
       >
 
+      <p class="note">
+        Preferred and tentative times apply to this week only. A usual schedule repeats available times only.
+      </p>
       <div class="buttons kind-choice" role="group" aria-label="Mark times as">
         <button class="kind-firm" aria-pressed={kind === 'firm'} onclick={() => (kind = 'firm')}
           ><Icon name="check" size={16} /> Available</button
@@ -444,117 +438,136 @@
       />
     {/if}
     <div class="buttons form-actions">
-      <button onclick={cantMakeIt}>Canâ€™t make it this week</button>
+      <button onclick={cantMakeIt}>Can’t make it this week</button>
       <small role="status">{status}</small>
     </div>
-    <div class="schedule-extras">
-      <UsualSchedule {memberId} {weekIso} />
-      <details class="usual-schedule away-dates">
-        <summary
-          ><span
-            ><Icon name="calendar" size={17} /> Away dates{absences.length
-              ? ` (${absences.length})`
-              : ''}</span
-          ><small>Only skips the dates you choose; your other weeks stay unchanged.</small></summary
-        >
-        <form class="away-form" onsubmit={addAbsence}>
-          <label class="field">Away from<input type="date" required bind:value={awayFrom} /></label>
-          <label class="field">To<input type="date" min={awayFrom} bind:value={awayTo} /></label>
-          <button>Mark away</button>
-        </form>
-        {#if absences.length}
-          <ul class="away-list">
-            {#each absences as span (span.from)}
-              <li>
-                <span
-                  >{formatMonthDay(span.from)}{span.to !== span.from
-                    ? ` â€“ ${formatMonthDay(span.to)}`
-                    : ''}</span
-                ><button onclick={() => changeAbsence(span.from, span.to, false)}>Remove</button>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </details>
-    </div>
+  </div>
+  <div class="schedule-extras">
+    <details class="usual-schedule away-dates">
+      <summary
+        ><span
+          ><Icon name="calendar" size={17} /> Away dates{absences.length ? ` (${absences.length})` : ''}</span
+        ><small>Skip specific dates or pause your usual schedule until you return.</small></summary
+      >
+      <p class="note">
+        Specific dates use {app.data.guild.timezone}. Only those dates are skipped; your saved times stay
+        underneath.
+      </p>
+      <form class="away-form" onsubmit={addAbsence}>
+        <label class="field">Away from<input type="date" required bind:value={awayFrom} /></label>
+        <label class="field">To<input type="date" min={awayFrom} bind:value={awayTo} /></label>
+        <button>Mark away</button>
+      </form>
+      {#if absences.length}
+        <ul class="away-list">
+          {#each absences as span (span.from)}
+            <li>
+              <span
+                >{formatMonthDay(span.from)}{span.to !== span.from
+                  ? ` – ${formatMonthDay(span.to)}`
+                  : ''}</span
+              ><button onclick={() => changeAbsence(span.from, span.to, false)}>Remove</button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      {#if usual}<UsualSchedulePause {memberId} />{/if}
+    </details>
+    {#if usual}<UsualSchedule {memberId} {weekIso} />{/if}
   </div>
 
-  <div
-    class="availability-characters"
-    id="availability-panel-characters"
-    role="tabpanel"
-    aria-labelledby="availability-tab-characters"
-  >
-    <div class="availability-heading">
-      <span class="step-number">02</span>
-      <div>
-        <h2>Who are you bringing?</h2>
-        <p>Choose a raid and offer your characters.</p>
-      </div>
-    </div>
-    {#if !myCharacters.length}
-      <p class="note warning">Add a character before officers can include you in a roster.</p>
-      <button onclick={() => (app.view = 'characters')}>Add my first character</button>
-    {/if}
-    <RaidSelector />
-    <fieldset class="plain" disabled={closed}>
-      <label class="checkbox-row"
-        ><input
-          type="checkbox"
-          checked={participating}
-          onchange={(e) =>
-            (app.data = setRaidParticipation(app.data, weekIso, memberId, raid.id, e.currentTarget.checked))}
-        />Participate in {raid.name} this week</label
-      >
-      <p>Choose characters for {raid.name}. Your other raid choices stay separate.</p>
-      {#each myCharacters as character (character.id)}
-        <div
-          class="character-card"
-          class:offered={participating && isOffered(checkin, character.id, raid.id)}
-          style:--class={CLASS_COLORS[character.class]}
-        >
-          <div class="character-identity">
-            <span class="character-avatar"><Icon name="character" size={22} /></span>
-            <div>
-              <strong>{character.name}</strong><small
-                >{character.spec} {character.class} Â· {character.role}</small
-              >
-            </div>
-          </div>
-          <label>
-            <input
-              type="checkbox"
-              checked={isOffered(checkin, character.id, raid.id)}
-              disabled={!participating}
-              onchange={(e) => toggleOffered(character.id, e.currentTarget.checked)}
-            />
-            Offer {character.name} for {raid.name}
-          </label>
-        </div>
-      {/each}
-    </fieldset>
-    {#if !offeringAny}
-      <p class="note warning">
-        You arenâ€™t offering any characters this week, so the planner canâ€™t place you.
-      </p>
-    {/if}
+  <details class="raid-preferences" bind:open={raidPreferencesOpen}>
+    <summary>Raid preferences · characters and participation</summary>
     <p class="note">
-      New weeks use your usual schedule when saved. Raid and character choices are specific to each week.
+      Optional choices for this week, including raid types with no announced date. For an announced raid,
+      choose your character when answering in Raids.
     </p>
-    <div class="availability-finish">
-      <span class="step-number"><Icon name="check" size={17} /></span>
-      <div>
-        <strong>Thatâ€™s your check-in.</strong>
-        <p>Your changes save automatically. When youâ€™re selected, your assignment appears in Raids.</p>
-        <button class="text-button" onclick={() => (app.view = 'home')}
-          >View my raids <Icon name="arrow" size={15} /></button
+    <div class="availability-characters" id="availability-panel-characters">
+      <div class="availability-heading">
+        <span class="step-number">02</span>
+        <div>
+          <h2>Who are you bringing?</h2>
+          <p>Choose a raid and offer your characters.</p>
+        </div>
+      </div>
+      {#if !myCharacters.length}
+        <p class="note warning">Add a character before officers can include you in a roster.</p>
+        <button onclick={() => (app.view = 'characters')}>Add my first character</button>
+      {/if}
+      <RaidSelector />
+      <fieldset class="plain" disabled={closed}>
+        <label class="checkbox-row"
+          ><input
+            type="checkbox"
+            checked={participating}
+            onchange={(e) =>
+              (app.data = setRaidParticipation(
+                app.data,
+                weekIso,
+                memberId,
+                raid.id,
+                e.currentTarget.checked,
+              ))}
+          />Participate in {raid.name} this week</label
         >
+        <p>Choose characters for {raid.name}. Your other raid choices stay separate.</p>
+        {#each myCharacters as character (character.id)}
+          <div
+            class="character-card"
+            class:offered={participating && isOffered(checkin, character.id, raid.id)}
+            style:--class={CLASS_COLORS[character.class]}
+          >
+            <div class="character-identity">
+              <span class="character-avatar"><Icon name="character" size={22} /></span>
+              <div>
+                <strong>{character.name}</strong><small
+                  >{character.spec} {character.class} · {character.role}</small
+                >
+              </div>
+            </div>
+            <label>
+              <input
+                type="checkbox"
+                checked={isOffered(checkin, character.id, raid.id)}
+                disabled={!participating}
+                onchange={(e) => toggleOffered(character.id, e.currentTarget.checked)}
+              />
+              Offer {character.name} for {raid.name}
+            </label>
+          </div>
+        {/each}
+      </fieldset>
+      {#if !offeringAny}
+        <p class="note warning">
+          You aren’t offering any characters this week, so the planner can’t place you.
+        </p>
+      {/if}
+      <p class="note">
+        New weeks use your usual schedule when saved. Raid and character choices are specific to each week.
+      </p>
+      <div class="availability-finish">
+        <span class="step-number"><Icon name="check" size={17} /></span>
+        <div>
+          <strong>That’s your check-in.</strong>
+          <p>Your changes save automatically. When you’re selected, your assignment appears in Raids.</p>
+          <button class="text-button" onclick={() => (app.view = 'home')}
+            >View my raids <Icon name="arrow" size={15} /></button
+          >
+        </div>
       </div>
     </div>
-  </div>
+  </details>
 </div>
 
 <style>
+  .schedule-layout {
+    display: grid;
+    gap: 16px;
+  }
+  .raid-preferences > summary {
+    cursor: pointer;
+    padding-block: 14px;
+  }
   .schedule-summary {
     display: flex;
     flex-wrap: wrap;

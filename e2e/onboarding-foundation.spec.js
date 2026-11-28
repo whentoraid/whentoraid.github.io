@@ -22,7 +22,7 @@ test('a member adds their first character, gives availability, and returns to th
   await page.getByLabel('Realm', { exact: true }).fill('Whitemane')
   await page.getByRole('combobox', { name: 'Specialization' }).selectOption('Arms')
   await page.getByRole('button', { name: 'Save character' }).click()
-  await page.getByRole('button', { name: 'Continue to availability' }).click()
+  await page.getByRole('button', { name: 'Set availability' }).click()
   await expect(page.getByRole('heading', { name: 'When can you raid?' })).toBeVisible()
   await expect(page.getByText('Saved in this browser', { exact: true }).last()).toBeInViewport()
   await page.getByRole('button', { name: 'Enter times', exact: true }).click()
@@ -43,7 +43,7 @@ test('a member adds their first character, gives availability, and returns to th
     'aria-pressed',
     'true',
   )
-  await expect(page.getByText(/Checked in.*not available this week/)).toBeVisible()
+  await expect(page.getByText(/Checked in.*no available times saved/)).toBeVisible()
   await page.getByRole('button', { name: 'Account & guilds', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Account & guilds' })).toBeVisible()
 })

@@ -95,7 +95,7 @@ select throws_ok($$
   select public.apply_guild_changes((select id from g), 1,
     jsonb_build_array(jsonb_build_object('table','guilds','kind','update','rows',
       jsonb_build_array((select to_jsonb(guilds) from public.guilds where id = (select id from g))))))
-$$, '40001', null, 'stale officer edit is rejected');
+$$, 'PT409', null, 'stale officer edit is rejected');
 select lives_ok($$
   select public.apply_guild_changes((select id from g), 2,
     jsonb_build_array(jsonb_build_object('table','guilds','kind','update','rows',
