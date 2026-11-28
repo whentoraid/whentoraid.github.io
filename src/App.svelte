@@ -235,7 +235,7 @@
         {:else if app.view === 'home'}
           <Home />
         {:else if app.view === 'profile'}
-          <Profile />
+          <Profile onaccount={() => (discordOpen = true)} onfeedback={() => (feedbackOpen = true)} />
         {:else if app.view === 'officer'}
           <Officer />
         {:else if app.view === 'availability'}

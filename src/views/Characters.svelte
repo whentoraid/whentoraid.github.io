@@ -4,7 +4,7 @@
   import { app } from '../lib/app.svelte.js'
   import { CLASS_COLORS } from '../lib/constants.js'
   import { characterById, charactersOf, setMainCharacter } from '../lib/model.js'
-  import { hasGivenAvailability } from '../lib/personal-raids.js'
+  import { hasGivenAvailability, onboardingSteps } from '../lib/personal-raids.js'
   import { showToast } from '../lib/toast.svelte.js'
 
   let { embedded = false } = $props()
@@ -24,13 +24,14 @@
   const editingCharacter = $derived(
     editing?.characterId ? characterById(app.data, editing.characterId) : null,
   )
+  const answerStep = $derived(onboardingSteps(app.data, app.data.currentMemberId)[2])
 </script>
 
 {#if embedded}
   <div class="embedded-heading">
     <div>
       <h2>Your characters</h2>
-      <p>Choose who to bring on Schedule.</p>
+      <p>Your main is the default. Change character or spec when answering a raid.</p>
     </div>
     <button class="primary" onclick={() => (editing = { characterId: null })}>+ Add character</button>
   </div>
@@ -38,7 +39,7 @@
   <PageTitle
     eyebrow="YOUR ADVENTURERS"
     title="My characters"
-    subtitle="Manage your main and alts. Choose who to bring on Schedule."
+    subtitle="Manage your main and alts. Change character or spec when answering a raid."
   >
     {#snippet action()}
       <button class="primary" onclick={() => (editing = { characterId: null })}>+ Add character</button>
@@ -62,7 +63,7 @@
     <p>
       Next, let your officers know when you can raid. You can also tell them you’re unavailable this week.
     </p>
-    <button class="primary" onclick={() => (app.view = 'availability')}>Continue to availability</button>
+    <button class="primary" onclick={() => (app.view = answerStep.view)}>{answerStep.action}</button>
   </section>
 {/if}
 

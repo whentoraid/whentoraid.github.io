@@ -241,6 +241,13 @@ describe('online guilds against a local Supabase', () => {
       revision,
       diffRows(stateToRows(state, guildId), stateToRows(first, guildId)),
     )
+    const conflict = await officer.rpc('apply_guild_changes', {
+      p_guild_id: guildId,
+      p_revision: revision,
+      p_ops: diffRows(stateToRows(state, guildId), stateToRows(second, guildId)),
+    })
+    expect(conflict.status).toBe(409)
+    expect(conflict.error.code).toBe('PT409')
     await expect(
       applyOps(
         officer,

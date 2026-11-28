@@ -118,26 +118,29 @@
         </p>
         <button disabled={busy} onclick={leave}>Leave standby</button>
       {:else if untilOptions.length}
-        <form class="join" onsubmit={join} aria-label={`Standby for ${item.raid.name}`}>
-          <label class="field"
-            >Character
-            <select bind:value={characterId}>
-              <option value="">Any of mine</option>
-              {#each characters as character (character.id)}<option value={character.id}
-                  >{character.name} · {character.role}</option
-                >{/each}
-            </select></label
-          >
-          <label class="field"
-            >Reachable
-            <select bind:value={until}>
-              {#each untilOptions as option (option.label)}<option value={option.value ?? ''}
-                  >{option.label}</option
-                >{/each}
-            </select></label
-          >
-          <button disabled={busy}>Be on standby</button>
-        </form>
+        <details>
+          <summary>Available as backup</summary>
+          <form class="join" onsubmit={join} aria-label={`Standby for ${item.raid.name}`}>
+            <label class="field"
+              >Character
+              <select bind:value={characterId}>
+                <option value="">Any of mine</option>
+                {#each characters as character (character.id)}<option value={character.id}
+                    >{character.name} · {character.role}</option
+                  >{/each}
+              </select></label
+            >
+            <label class="field"
+              >Reachable
+              <select bind:value={until}>
+                {#each untilOptions as option (option.label)}<option value={option.value ?? ''}
+                    >{option.label}</option
+                  >{/each}
+              </select></label
+            >
+            <button disabled={busy}>Be on standby</button>
+          </form>
+        </details>
       {/if}
     {/if}
     {#if week.error}<p class="warning">Standby could not be refreshed: {week.error}</p>{/if}

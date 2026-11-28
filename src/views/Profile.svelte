@@ -9,6 +9,8 @@
   import { displayZone } from '../lib/display.svelte.js'
   import { memberById } from '../lib/model.js'
 
+  let { onaccount = () => {}, onfeedback = () => {} } = $props()
+
   const memberId = $derived(app.data.currentMemberId)
   const member = $derived(memberById(app.data, memberId))
   const weekIso = $derived(app.data.currentWeek)
@@ -45,6 +47,15 @@
     <ReminderPreferences discordLinked={Boolean(member?.discordId)} />
   </section>
 {/if}
+
+<section class="panel profile-section" aria-label="Account and help">
+  <h2>Account and help</h2>
+  <div class="buttons">
+    <button onclick={onaccount}>Manage account & guilds</button>
+    <button onclick={() => (app.tutorialRequested = true)}>Raider tutorial</button>
+    <button onclick={onfeedback}>Get help / send feedback</button>
+  </div>
+</section>
 
 <style>
   .profile-section {

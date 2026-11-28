@@ -38,7 +38,7 @@
   const memberId = $derived(app.data.currentMemberId)
   const characters = $derived(charactersOf(app.data, memberId))
   const main = $derived(characters.find((character) => character.main) ?? characters[0])
-  const answered = $derived(hasGivenAvailability(app.data, weekIso, memberId) || answeredHere)
+  const answered = $derived(raids.length ? answeredHere : hasGivenAvailability(app.data, weekIso, memberId))
   const checkin = $derived(getCheckin(app.data, weekIso, memberId))
   const raids = $derived(announcedRaids(app.data, weekIso).filter((item) => item.start > now))
   const closed = $derived(checkinsClosed(app.data, weekIso, now))
@@ -65,7 +65,7 @@
     if (!open) return
     // A failed save, retired character or different device must not skip an unfinished step.
     if (step > 0 && !characters.length) step = 0
-    else if (step > 1 && !answered) step = 1
+    else if (step > 1 && !raids.length && !answered) step = 1
     saveTutorial(scope, 'active', step)
   })
   $effect(() => {
@@ -80,7 +80,7 @@
     open = false
   }
 
-  async function next() {
+  async function next(action = 'continue') {
     if (busy) return
     busy = true
     error = ''
@@ -90,7 +90,10 @@
         throw new Error('Your changes have not saved yet. Keep this tutorial open and try again.')
       if (!open) return
       if (step === 0 && characters.length) step = 1
-      else if (step === 1 && answered) step = 2
+      else if (step === 1 && answered) {
+        if (action === 'finish') finish()
+        else step = 2
+      }
     } catch (failure) {
       error = failure.message
     } finally {
@@ -130,7 +133,7 @@
   <div class="tutorial">
     <p class="eyebrow gold">WELCOME TO {app.data.guild.name}</p>
     <ol class="tutorial-progress" aria-label="Tutorial progress">
-      {#each ['Character', 'Availability', 'Confirmation'] as label, index (label)}
+      {#each ['Character', 'First answer', 'Optional practice'] as label, index (label)}
         <li
           class:current={step === index}
           class:done={step > index}
@@ -140,7 +143,7 @@
         </li>
       {/each}
     </ol>
-    <p class="note">Step {step + 1} of 3 · Learn by doing</p>
+    <p class="note">{step < 2 ? `Step ${step + 1} of 2 · Learn by doing` : 'Optional practice'}</p>
     <h2 bind:this={heading} tabindex="-1">{titles[step]}</h2>
 
     {#if step === 0}
@@ -177,8 +180,8 @@
       <p class="tutorial-time"><strong>{formatWeekRange(weekIso)}</strong> · Times in {zone}</p>
       {#if answered}
         <div class="tutorial-card" role="status">
-          <strong>You’ve given availability.</strong>
-          <p>Your first answer is ready. Continue to learn how roster confirmation works.</p>
+          <strong>You’ve given your first answer.</strong>
+          <p>You can finish setup now, or practice confirming a roster spot.</p>
         </div>
       {/if}
       {#if raids.length}
@@ -188,7 +191,7 @@
           {weekIso}
           {now}
           heading="Raids to answer"
-          onanswered={() => (answeredHere = true)}
+          onanswerstate={(value) => (answeredHere = value)}
         />
       {:else if !answered}
         {#if closed}
@@ -204,9 +207,10 @@
         {/if}
       {/if}
       <InlineSaveStatus />
-      <button class="primary" disabled={!answered || busy} onclick={next}
-        >{busy ? 'Checking save…' : 'Continue to confirmation'}</button
+      <button class="primary" disabled={!answered || busy} onclick={() => next('finish')}
+        >{busy ? 'Checking save…' : 'Finish tutorial & view Raids'}</button
       >
+      <button disabled={!answered || busy} onclick={next}>Practice confirming a spot</button>
     {:else}
       <p>
         Signing up tells officers you’re available. Once they publish a roster with you on it, confirm your
@@ -241,7 +245,7 @@
           }}>Back</button
         >{/if}
       <button onclick={pause}>Finish later</button>
-      <small>Reopen from Raider tutorial in the menu. Saved answers are kept.</small>
+      <small>Reopen from Profile → Raider tutorial. Saved answers are kept.</small>
     </div>
   </div>
 </Modal>

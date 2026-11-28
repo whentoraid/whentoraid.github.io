@@ -4,7 +4,7 @@
   import AvailabilityRanges from './AvailabilityRanges.svelte'
   import AvailabilityGrid from './AvailabilityGrid.svelte'
   import { app } from '../lib/app.svelte.js'
-  import { templateRanges } from '../lib/availability-template.js'
+  import { governing, templateRanges } from '../lib/availability-template.js'
   import { checkinsClosed, changesClosedWeek } from '../lib/checkins.js'
   import { addInterval, removeInterval } from '../lib/intervals.js'
   import { getCheckin, restoreCheckin, saveAvailabilityTemplate } from '../lib/model.js'
@@ -23,8 +23,13 @@
     untrack(() => {
       const thisWeek = mondayOf(todayIso(app.data.guild.timezone))
       week = !canManage() && checkinsClosed(app.data, thisWeek) ? addDays(thisWeek, 7) : thisWeek
-      ranges =
-        templateRanges(app.data.templates?.[memberId], week) ?? getCheckin(app.data, week, memberId).ranges
+      const stored = app.data.templates?.[memberId]
+      const schedule = governing(stored, week) ?? stored
+      // Editing a paused or ended schedule starts with its saved times, not its empty effective week.
+      const { pausedFrom: _from, pausedUntil: _until, endWeek: _end, ...times } = schedule ?? {}
+      ranges = schedule
+        ? (templateRanges({ ...times, fromWeek: week }, week) ?? [])
+        : getCheckin(app.data, week, memberId).ranges
       error = ''
       draftScope = JSON.stringify([remote.guildId, memberId])
     })
@@ -54,6 +59,10 @@
 <Modal {open} {onclose} label="Change my usual schedule">
   <h2>Change my usual schedule</h2>
   <p>Repeats from {week ? formatWeekRange(week) : ''}. Weeks you already answered keep their own times.</p>
+  <p class="note">
+    Only available times repeat. Preferred and tentative times stay weekly-only. Saving starts this usual
+    schedule unpaused, with no last week.
+  </p>
   <div class="editor-toolbar">
     <div class="buttons editor-choice segmented" role="group" aria-label="Usual schedule editor">
       <button aria-pressed={editor === 'ranges'} onclick={() => oneditorchange('ranges')}>Enter times</button>

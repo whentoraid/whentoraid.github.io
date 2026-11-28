@@ -41,10 +41,10 @@ test('real setup requires an answer, then practice confirms without changing any
   render(RaiderTutorial, { scope })
   await character()
   await screen.findByRole('heading', { name: 'Give your first answer' })
-  expect(screen.getByRole('button', { name: 'Continue to confirmation' }).disabled).toBe(true)
+  expect(screen.getByRole('button', { name: 'Practice confirming a spot' }).disabled).toBe(true)
   await fireEvent.click(screen.getByRole('button', { name: 'I’m unavailable for this week' }))
   expect(getCheckin(app.data, SEED_WEEK, 'm0').checkedIn).toBe(true)
-  await fireEvent.click(screen.getByRole('button', { name: 'Continue to confirmation' }))
+  await fireEvent.click(screen.getByRole('button', { name: 'Practice confirming a spot' }))
   const practice = await screen.findByRole('region', { name: 'Practice confirmation' })
   const before = JSON.stringify(app.data)
   expect(screen.getByRole('button', { name: 'Finish tutorial & view Raids' }).disabled).toBe(false)
@@ -61,8 +61,7 @@ test('practice is optional and skipping it still completes setup without changin
   await character()
   await screen.findByRole('heading', { name: 'Give your first answer' })
   await fireEvent.click(screen.getByRole('button', { name: 'I’m unavailable for this week' }))
-  await fireEvent.click(screen.getByRole('button', { name: 'Continue to confirmation' }))
-  await screen.findByRole('region', { name: 'Practice confirmation' })
+  expect(screen.queryByRole('region', { name: 'Practice confirmation' })).toBeNull()
   const before = JSON.stringify(app.data)
   await fireEvent.click(screen.getByRole('button', { name: 'Finish tutorial & view Raids' }))
   expect(app.view).toBe('home')
@@ -102,4 +101,24 @@ test('a new guild scope does not inherit an active tutorial', async () => {
   first.unmount()
   render(RaiderTutorial, { scope: 'another-guild' })
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('weekly availability does not replace an explicit answer to an announced raid', async () => {
+  app.data.settings.raids = [app.data.settings.raids.find((raid) => raid.id === 'raid-20')]
+  app.data.settings.raids[0].series = {
+    day: 4,
+    minutes: 19 * 60,
+    timezone: app.data.guild.timezone,
+    startDate: SEED_WEEK,
+    endDate: '2026-10-25',
+  }
+  app.data.weeks = createSeedState().weeks
+  render(RaiderTutorial, { scope })
+  await character()
+  await screen.findByRole('heading', { name: 'Give your first answer' })
+  expect(screen.getByRole('button', { name: 'Finish tutorial & view Raids' }).disabled).toBe(true)
+  await fireEvent.click(screen.getByRole('button', { name: 'Can’t make it', exact: true }))
+  await fireEvent.click(screen.getByRole('button', { name: 'Finish tutorial & view Raids' }))
+  await vi.waitFor(() => expect(readTutorial(scope).status).toBe('complete'))
+  expect(app.data.weeks[SEED_WEEK].checkins.m0.raids['raid-20'].signupStatus).toBe('absent')
 })

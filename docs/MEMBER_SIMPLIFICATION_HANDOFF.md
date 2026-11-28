@@ -1,8 +1,8 @@
 ﻿# Guild member experience simplification: implementation handoff
 
-**Status:** In progress
+**Status:** Implementation complete; MS-6 remains open for a standalone screen-reader pass
 **Product direction:** User request and Codex recommendation
-**Implementation lead:** Codex (current checkpoint); Claude can continue from the resume note
+**Implementation lead:** Codex (current checkpoint)
 **Product and code review:** Codex
 **Scope:** Member-facing experience. Preserve officer workflows and the existing design system.
 
@@ -100,48 +100,50 @@ Keep old deep links and bookmarks working. If a destination is renamed or moved,
 
 Implement in this order because later UI depends on trustworthy member state. All packages are in scope; sequence is not a phase gate for dropping work.
 
-| ID       | Work package                                                                                | Main areas to inspect                                                                                                                                                   | Completion evidence                                                                                                                                                                          |
-| -------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MS-1** | Done                                                                                        | Status semantics and compact saved answers are implemented and covered.                                                                                                 | `raid-status.js`, `RaidQuickAnswer.svelte`, Home                                                                                                                                             | Decline, tentative, and empty legacy answers remain scoped and distinguishable. |
-| **MS-2** | Done - bounded shared agenda with per-raid signup, confirmation, and standby actions        | `Home.svelte`, `RaidAgenda.svelte`, `ActionInbox.svelte`, `route.js`                                                                                                    | Announced dates are bounded and sorted, drafts are hidden, calendar clicks focus the same action row, and active offers remain visible beyond the default horizon.                           |
-| **MS-3** | In progress - both scopes support Paint / Enter times; explicit reset-to-usual action added | `Availability.svelte`, `AvailabilityGrid.svelte`, `UsualScheduleEditor.svelte`, preferences                                                                             | Both schedule scopes preserve data across editor modes; reset explains its scope and preserves per-raid choices. Away/pause unification remains.                                             |
-| **MS-4** | Move character and occasional tasks into Profile                                            | `Characters.svelte`, `CharacterFields.svelte`, `ReminderPreferences.svelte`, `CalendarSubscription.svelte`, `RaidRecord.svelte`, `Sidebar.svelte`, route/nav components | The new destination is discoverable; raid character change and unscheduled raid-type configuration remain possible; account, reminders, history, private calendar, and tutorial replay work. |
-| **MS-5** | Simplify answer, confirmation, standby, onboarding copy and actions                         | `RaidQuickAnswer.svelte`, `StandbyOffer.svelte`, tutorial/checklist components and docs                                                                                 | Fewer default controls with canonical semantics preserved; tutorial has no required fake task and never writes practice into live state.                                                     |
-| **MS-6** | Coherence, accessibility, regression, and handoff review                                    | Existing unit/component/e2e/integration/DB tests; screenshots or browser captures if available                                                                          | Complete check suite appropriate to touched layers; desktop/mobile and keyboard review; officer regression; completed ledger and review packet.                                              |
+| ID       | Work package                                  | Main areas                                                           | Completion evidence                                                                                                    |
+| -------- | --------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **MS-1** | Done: trustworthy status and compact answers  | Status helpers, RaidQuickAnswer, Home                                | Explicit answers remain distinct from inferred availability; Maybe retains canonical tentative status.                 |
+| **MS-2** | Done: shared bounded raid agenda              | Home, RaidAgenda, ActionInbox, routes                                | List and Calendar share member-visible dates; signup, confirmation, and standby actions remain scoped.                 |
+| **MS-3** | Done: simpler schedule and lifecycle controls | Availability, UsualSchedule, UsualSchedulePause, UsualScheduleEditor | Both editors remain available; Away dates groups date absence and whole-week pause; advanced preferences are optional. |
+| **MS-4** | Done: Profile and occasional tasks            | Profile, Characters, reminders, calendar, navigation                 | Account/guild access, help, and tutorial replay now accompany characters and existing personal settings.               |
+| **MS-5** | Done: first answer and optional practice      | RaidQuickAnswer, StandbyOffer, RaiderTutorial, checklist             | Real announced-raid signup completes onboarding; practice and backup forms are optional.                               |
+| **MS-6** | In progress: final accessibility validation   | Component, browser, database, authenticated integration checks       | Automated/local checks are recorded below; standalone screen-reader testing is unavailable.                            |
 
 The source paths are starting points, not a mandate to force a specific component architecture. Inspect current code and tests before editing; earlier onboarding work is already present. Keep edits cohesive, avoid duplicate state/controls, and do not revert concurrent work from the user or another contributor. If Claude and Codex edit at the same time, agree file ownership first or use separate worktrees/branches and integrate deliberately.
 
 ## Acceptance criteria
 
+Checkmarks reflect inspected implementation and local automated evidence, not a hosted rollout or usability study. The accessibility item remains open for its standalone screen-reader pass; see the validation report for the automated checks already completed.
+
 ### Correctness and data preservation
 
-- [ ] Declining one raid does not mark another raid answered, the member absent all week, or the week complete.
-- [ ] A tentative-only response remains Maybe/tentative, not Can't make it or absence.
-- [ ] Legacy empty availability is described neutrally unless an explicit away/absence marker exists. No inference or destructive backfill.
-- [ ] Firm availability, tentative availability, preferred availability, explicit raid answer, published assignment, and roster confirmation remain distinguishable in code and copy.
-- [ ] A time/character/role change to a published assignment requests the appropriate fresh response; unchanged republish preserves valid confirmation.
-- [ ] Save, failure, retry, Undo, and refresh never show a false successful answer. Repeating a request remains idempotent.
-- [ ] Existing offline/browser mode and authenticated remote mode retain their intended behavior. Recovery drafts survive.
-- [ ] Usual schedule remains firm-ranges-only unless its storage contract is fully extended. Existing preferred/tentative weekly data is never silently lost or relabeled.
-- [ ] One-day absence, multi-day away, indefinite recurring pause, and recurrence end remain distinct. Underlying schedule is preserved when absence is removed according to current rules.
-- [ ] Character role override, realm, retired history, per-raid alt offers, and unscheduled raid-type configuration remain available.
-- [ ] Standby offer acceptance/decline/expiry and confirmation semantics remain correct; active offers are not hidden by the feed horizon.
-- [ ] Private calendar link copy/revoke behavior and published-only feed boundary remain intact.
-- [ ] Existing tutorial completion/paused state is honored; optional practice cannot modify real signup or schedule state.
+- [x] Declining one raid does not mark another raid answered, the member absent all week, or the week complete.
+- [x] A tentative-only response remains Maybe/tentative, not Can't make it or absence.
+- [x] Legacy empty availability is described neutrally unless an explicit away/absence marker exists. No inference or destructive backfill.
+- [x] Firm availability, tentative availability, preferred availability, explicit raid answer, published assignment, and roster confirmation remain distinguishable in code and copy.
+- [x] A time/character/role change to a published assignment requests the appropriate fresh response; unchanged republish preserves valid confirmation.
+- [x] Save, failure, retry, Undo, and refresh never show a false successful answer. Repeating a request remains idempotent.
+- [x] Existing offline/browser mode and authenticated remote mode retain their intended behavior. Recovery drafts survive.
+- [x] Usual schedule remains firm-ranges-only unless its storage contract is fully extended. Existing preferred/tentative weekly data is never silently lost or relabeled.
+- [x] One-day absence, multi-day away, indefinite recurring pause, and recurrence end remain distinct. Underlying schedule is preserved when absence is removed according to current rules.
+- [x] Character role override, realm, retired history, per-raid alt offers, and unscheduled raid-type configuration remain available.
+- [x] Standby offer acceptance/decline/expiry and confirmation semantics remain correct; active offers are not hidden by the feed horizon.
+- [x] Private calendar link copy/revoke behavior and published-only feed boundary remain intact.
+- [x] Existing tutorial completion/paused state is honored; optional practice cannot modify real signup or schedule state.
 
 ### Experience and access
 
-- [ ] A member can answer an announced raid from Raids without first visiting Schedule or Profile.
-- [ ] The feed includes announced future dates, orders them in guild-local time, distinguishes announced raids from published places, and never reveals officer drafts.
-- [ ] List and Calendar show the same member-visible scope and status; neither duplicates a separate navigation-only inbox.
-- [ ] A member can use Paint grid and Enter times for both weekly and usual schedule, switch modes without data loss, and understand when a recurring edit is saved.
-- [ ] Current-week versus future-week scope, deadline behavior, exception replacement, timezone, and daylight-saving behavior are understandable and correct.
-- [ ] Default character is compact on a raid card; the member can deliberately change character/spec without an always-visible alt matrix.
-- [ ] Profile makes its occasional tasks discoverable and time-sensitive actions remain visible where due.
+- [x] A member can answer an announced raid from Raids without first visiting Schedule or Profile.
+- [x] The feed includes announced future dates, orders them in guild-local time, distinguishes announced raids from published places, and never reveals officer drafts.
+- [x] List and Calendar show the same member-visible scope and status; neither duplicates a separate navigation-only inbox.
+- [x] A member can use Paint grid and Enter times for both weekly and usual schedule, switch modes without data loss, and understand when a recurring edit is saved.
+- [x] Current-week versus future-week scope, deadline behavior, exception replacement, timezone, and daylight-saving behavior are understandable and correct.
+- [x] Default character is compact on a raid card; the member can deliberately change character/spec without an always-visible alt matrix.
+- [x] Profile makes its occasional tasks discoverable and time-sensitive actions remain visible where due.
 - [ ] Keyboard focus, labels, selected state, touch targets, and reduced-motion expectations meet existing project patterns. Verify desktop 1440x1000, mobile 390x844, and 320px stress width.
-- [ ] A non-officer cannot access officer actions or drafts. Browser-only sample behavior is not used as evidence for this criterion.
-- [ ] Existing member invite/join, Discord signup, published roster, and legacy route links still work.
-- [ ] No new dependency, console error, broken navigation, or unintended officer dashboard/settings regression.
+- [x] A non-officer cannot access officer actions or drafts. Browser-only sample behavior is not used as evidence for this criterion.
+- [x] Existing member invite/join, Discord signup, published roster, and legacy route links still work.
+- [x] No new dependency, console error, broken navigation, or unintended officer dashboard/settings regression.
 
 ## Validation and review evidence
 
@@ -155,38 +157,28 @@ For browser review, capture at least one established member with unanswered and 
 
 ## Progress ledger
 
-Update this table during implementation so Codex can review actual completion, not inferred progress. `Not started` is the initial state; use `In progress`, `Needs review`, or `Done` and link changed files/tests where useful.
+| ID   | Status      | Implementer notes / evidence                                                                                                                                                                                                                                                                                                  |
+| ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MS-1 | Done        | Compact saved answers use canonical signup state, including Discord-loaded answers. Inferred offline time overlap no longer appears as a saved signup. Keyboard focus survives answer collapse and reopening.                                                                                                                 |
+| MS-2 | Done        | Existing bounded agenda, List/Calendar focus, confirmation, active standby visibility, and legacy routes retained and regression-tested.                                                                                                                                                                                      |
+| MS-3 | Done        | Away dates contains specific-date absence and whole-week pause, including Until I return. Review/end/remove controls are under More schedule options. Weekly and usual scopes retain Paint/Enter times; paused templates reopen with their saved times. Future lifecycle changes remain available after the current deadline. |
+| MS-4 | Done        | Profile includes characters, history, reminders, private calendar, account/guild access, help, and tutorial replay. Unscheduled raid-type preferences remain discoverable from Schedule.                                                                                                                                      |
+| MS-5 | Done        | Signup uses I'm in / Maybe / Can't make it, with optional late arrival. Saved choices collapse. Backup enrollment is optional. The tutorial ends after a character and real first answer; confirmation practice is optional and isolated.                                                                                     |
+| MS-6 | In progress | Final automated results and screenshots are in the validation report. Local authenticated officer/member/outsider checks have run. A standalone screen-reader pass could not run because the desktop automation helper was unavailable.                                                                                       |
 
-| ID   | Status      | Implementer notes / evidence                                                                                                                                                                                                                                                                     |
-| ---- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| MS-1 | Done        | Corrected week-level labels and copy; saved raid answers now stay compact behind Change answer. See checkpoint below.                                                                                                                                                                            |
-| MS-2 | Done        | Shared agenda puts signup, published-place confirmation, and standby actions on raid rows. Calendar clicks reveal and focus the matching List row. The full desktop/mobile browser suite passes.                                                                                                 |
-| MS-3 | In progress | Both scopes support Paint grid / Enter times; the weekly reset-to-usual action confirms before replacing times and preserves raid/character choices. Away-date and recurring-pause scope, resume behavior, roster effect, and end-of-schedule behavior are now clearer. Lifecycle audit remains. |
-| MS-4 | Done        | Profile groups characters, raid history, reminders, and the private calendar. Legacy `#/characters` resolves to Profile. Focus, mobile-width, route, and full browser coverage pass.                                                                                                             |
-| MS-5 | In progress | The hands-on tutorial still records real availability separately, but its final example confirmation is optional. Raid signup presents three primary answers; arriving late is an optional modifier, still saved as canonical Late. Remaining onboarding copy/default-choice review remains.     |
-| MS-6 | In progress | Full unit/build and desktop/mobile browser suites pass, including keyboard, 320px stress-width, officer dashboard/settings, and member route coverage. SQL access policies/tests were reviewed; live authenticated-guild authorization and standalone screen-reader review remain.               |
+### Current work session checkpoint — 2026-11-28
 
-### Current work session checkpoint â€” 2026-11-25
+The MS-3/MS-5 implementation and copy review are complete. This checkpoint supersedes the November 25 resume instructions. The branch is **feat/finish-member-simplification**, based on **90e2a836ced622446165cbdde50429a58bf99d2c**. This is the pre-release validation checkpoint; the user subsequently authorized pushing, merging, and deploying. Follow [GitHub Actions](https://github.com/whentoraid/whentoraid.github.io/actions/workflows/deploy.yml) for the release outcome.
 
-**Completed:** MS-1's highest-risk status correction and the first compact-card behavior. `weekStatus` no longer turns a check-in with zero firm ranges into â€œAway this week.â€ It reports tentative times when present, a neutral no-times state for empty legacy answers, and away only for a paused schedule or a full seven-day absence marker. Home copy follows that distinction. `RaidQuickAnswer` continues to show the canonical saved answer, hides the answer buttons and character/spec controls after an answer, and reveals them through **Change answer**. The canonical RPC, retry/idempotency, refresh, and Undo paths remain intact.
+See [the validation and rollout report](MEMBER_SIMPLIFICATION_VALIDATION.md) for exact commands, outcomes, screenshots, access-control evidence, and remaining limits.
 
-**Verification:** Latest `npm run check` passes: lint, Prettier, 99 unit/component test files (839 tests), and production build. Full `npm run test:e2e -- --workers=2` passed at the previous checkpoint: 87 passed, 3 expected skips across desktop/mobile. After the changes below, focused Availability, UsualSchedule, and RaidQuickAnswer suites pass 24/24; the Playwright member-experience suite passes 4/4 across desktop/mobile. Production build continues to report its existing >500 kB chunk advisory. SQL access policies and existing database access tests were reviewed; database/integration tests were not rerun because no RPC or schema changed. Standalone screen-reader and live authenticated-guild review were not performed.
+**Necessary backend correction:** local authenticated verification exposed indefinitely retried application conflicts on PostgREST 14. Migration **20261127120000_application_conflicts.sql** changes four RPC error codes from **40001** to **PT409** (HTTP 409), without changing tables or stored data. The updated app normalizes both wire codes to its existing conflict/recovery contract. The migration has been applied only to local Supabase. Older app sessions need to refresh when this is rolled out; deployment order and rollback are documented in the report.
 
-**Current MS-2 work:** `announcedRaidHorizon` returns date-sorted published snapshots and recurring announced times across a bounded week count; Home defaults to four weeks and lets members load four more at a time. `RaidAgenda` provides List / Calendar over the same announced member-visible events, explicit saved response or clearly labeled inferred availability, published assignments, and actions into existing services. List rows include signup/change-answer controls, published assignment confirmation, and standby actions for published unassigned raids. The featured current/next card keeps confirmation only once a raid is underway; in-horizon published raids are filtered out of the secondary upcoming list. Calendar clicks switch to List and focus the same raid row, keeping actions in one place. Unpublished drafts remain excluded. Active offers continue to surface in `ActionInbox` outside the default horizon. Full desktop/mobile browser coverage passes.
-
-**MS-3 work in progress:** the weekly editor shows **Paint grid / Enter times** without opening advanced options. Preferred and Tentative stay under **More time options**. The usual-schedule modal exposes both editors, shares the guild/member preference, keeps drafts while switching, and saves only when the member chooses Save. When a member has a weekly exception and an active usual schedule, **Reset this week to usual times** opens a confirmation that states the week and overwritten time types; it preserves raid participation and character choices and offers Undo. Unit tests cover both scopes, preference persistence, reset confirmation, and data preservation. Away dates explain that they skip only the chosen dates and leave other weeks unchanged. Recurring schedules explain that they repeat weekly, pauses skip whole weeks until resumed, and pausing does not remove a published roster place. Ending a usual schedule now states that later weeks are left unanswered rather than marked away. The controls remain separate because their weekly versus recurring effects differ.
-
-**Current MS-4 work:** Home now points members to Profile for characters, raid history, reminders, and the private published-roster calendar. The Profile view reuses the existing character editor and history/reminder/calendar components. The sidebar presents Raids, Schedule, and Profile as the three member destinations. Old `#/characters` routes resolve to Profile; internal first-character setup still uses the existing character editor view. Focused tests and the full desktop/mobile browser suite pass, including legacy navigation and 320px layout. Standalone assistive-technology review remains.
-
-**Current MS-5 work:** the final tutorial example confirmation remains available but is no longer required to complete onboarding. Finishing without practice returns to Raids and leaves live raid data unchanged. Tests cover both practicing and skipping. Raid signup now presents **I’m in / Tentative / Can’t make it** as the three primary actions. **Arriving late** is an optional setting under **More signup options**; choosing **I’m in** with that setting still stores status `late`, displays “Signed up · arriving late,” and can be changed back to on-time. Unit and desktop/mobile browser tests cover save, reload, and status display. Finish reviewing optional character/spec choices and tutorial/default copy against the signup and Discord flows.
-
-**Next:** finish the MS-3 lifecycle wording audit and MS-5 tutorial/default-copy review. For MS-6, perform a standalone screen-reader pass and live authenticated-guild authorization review when a safe authenticated test guild is available; existing SQL access policies and database tests were inspected but not executed in this checkpoint. Keep existing schema and RPC behavior unchanged unless a cross-layer migration is fully justified.
-
-**Claude resume note:** Do not redo MS-1, the bounded List / Calendar agenda, the usual-schedule Paint editor, the three member navigation labels, Profile grouping, the reset-to-usual confirmation, or the optional tutorial practice. Latest `npm run check` passes (839 tests/build); the full desktop/mobile browser suite passed 87 tests with 3 expected skips before this checkpoint, and the latest member-experience suite passes 4/4 across desktop/mobile. Focused schedule/signup unit suites pass 24/24. MS-2 and MS-4 are done. MS-3 needs its final lifecycle wording audit; MS-5 needs remaining tutorial/default-copy review; MS-6 needs standalone screen-reader and live authenticated-guild permission review. Codex has not sent an external message to Claude. To resume in Claude, provide this document and say: “Continue from the 2026-11-25 checkpoint. MS-1, MS-2, and MS-4 are complete. The schedule scope, recurring pause, weekly away dates, and end-of-schedule behavior are clearer. Signup has three primary answers with late arrival as a modifier that preserves canonical Late state. Continue the MS-3/MS-5 review and perform the remaining MS-6 accessibility and permission checks. Run relevant checks after changes and keep the ledger accurate.”
+**Remaining:** run a standalone screen-reader pass when desktop access is available. Review any hosted rollout separately; local authenticated tests are not a hosted Discord/OAuth smoke test. Do not redo the completed UI work or call MS-6 complete while its assistive-technology check remains outstanding.
 
 ### Final handoff packet
 
-Claude should report:
+The implementation handoff should report:
 
 1. Branch and exact base/head commits; list of completed work packages and any deviations from this contract with rationale.
 2. User-visible behavior changes and the files/routes involved.

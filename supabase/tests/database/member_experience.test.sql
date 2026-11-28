@@ -102,7 +102,7 @@ drop trigger injected_failure on public.raid_signups;
 select set_config('request.jwt.claims', '', true);
 update public.checkins set availability='{"absent":[]}' where guild_id=(select guild from t);
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000f2');
-select throws_ok($$ select public.undo_raid_answer((select request from t)) $$,'40001',null,'Undo will not overwrite later availability edits');
+select throws_ok($$ select public.undo_raid_answer((select request from t)) $$,'PT409',null,'Undo will not overwrite later availability edits');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000f3');
 select throws_ok($$ select pg_temp.answer('signed',gen_random_uuid()) $$,'42501',null,'outsider cannot answer');
 select throws_ok($$ select public.undo_raid_answer((select request from t)) $$,'42501',null,'another account cannot undo');

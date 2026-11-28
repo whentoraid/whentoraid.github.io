@@ -5,6 +5,7 @@ import { getCheckin, saveAvailabilityTemplate } from '../lib/model.js'
 import { createSeedState, SEED_WEEK } from '../lib/seed.js'
 import { addDays } from '../lib/time.js'
 import UsualSchedule from './UsualSchedule.svelte'
+import UsualSchedulePause from './UsualSchedulePause.svelte'
 
 const NEXT = addDays(SEED_WEEK, 7)
 
@@ -30,14 +31,14 @@ test('taking a break warns about a published place, then counts the paused weeks
       team: [{ memberId: 'm0', characterId: 'c0a', role: 'Tank' }],
     },
   }
-  open()
-  const pause = screen.getByRole('region', { name: 'Take a break' })
+  render(UsualSchedulePause, { memberId: 'm0' })
+  const pause = screen.getByRole('region', { name: 'Pause whole weeks' })
   expect(within(pause).getByText(/You’re on the roster for 20-player Raid \(Sep 28\)/)).toBeTruthy()
   await fireEvent.change(within(pause).getByLabelText('Resume on (optional)'), {
     target: { value: addDays(NEXT, 7) },
   })
   expect(within(pause).getByText(/2 weeks \(Sep 28 – Oct 11\) count as away/)).toBeTruthy()
-  await fireEvent.click(within(pause).getByRole('button', { name: 'Take a break' }))
+  await fireEvent.click(within(pause).getByRole('button', { name: 'Pause usual schedule' }))
   expect(getCheckin(app.data, NEXT, 'm0')).toMatchObject({ checkedIn: true, ranges: [], paused: true })
   expect(within(pause).getByRole('status').textContent).toMatch(
     /Paused from the week of Sep 28 until the week of Oct 12/,

@@ -1,10 +1,11 @@
 <script>
+  import { tick } from 'svelte'
   import { app } from '../lib/app.svelte.js'
   import { SPEC_ROLES } from '../lib/constants.js'
   import { displayZone } from '../lib/display.svelte.js'
   import { charactersOf, getCheckin, restoreCheckin } from '../lib/model.js'
   import { compactSessionLabel, exactSessionLabel, personalRaids } from '../lib/personal-raids.js'
-  import { announcedRaids, answerRaid, raidAnswer } from '../lib/raid-answers.js'
+  import { announcedRaids, answerRaid } from '../lib/raid-answers.js'
   import { listRaidSignups, saveRaidAnswer, undoRaidAnswer } from '../lib/raid-services.js'
   import { supabase } from '../lib/remote/client.js'
   import { flushOnlineChanges, refreshOnlineGuild, remote } from '../lib/remote/sync.svelte.js'
@@ -19,12 +20,13 @@
     now = Date.now(),
     excludeRaidIds = [],
     onanswered = () => {},
+    onanswerstate = () => {},
     heading = 'This week’s raids',
     id,
   } = $props()
   const ANSWERS = [
     { id: 'in', status: 'signed', label: 'I’m in', saved: 'Signed up · awaiting roster' },
-    { id: 'tentative', status: 'tentative', label: 'Tentative', saved: 'Tentative' },
+    { id: 'tentative', status: 'tentative', label: 'Maybe', saved: 'Maybe' },
     { id: 'out', status: 'absent', label: 'Can’t make it', saved: 'Not attending' },
   ]
   const raids = $derived(
@@ -49,6 +51,22 @@
   let arrival = $state({})
   let refresh = $state(0)
   let readVersion = 0
+  const answerGroups = {}
+
+  async function restoreAnswerFocus(key, previousFocus) {
+    await tick()
+    if (
+      previousFocus &&
+      (document.activeElement === previousFocus || document.activeElement === document.body)
+    )
+      answerGroups[key]?.querySelector('button')?.focus()
+  }
+
+  function editAnswer(key) {
+    const previousFocus = document.activeElement
+    editing = { ...editing, [key]: true }
+    void restoreAnswerFocus(key, previousFocus)
+  }
 
   $effect(() => {
     const key = scope
@@ -72,16 +90,16 @@
   })
 
   const keyFor = (id) => `${scope}:${id}`
+  $effect(() => {
+    onanswerstate(raids.some((item) => Boolean(current(item))))
+  })
   function current(item) {
     if (online) return loaded.scope === scope ? loaded.rows.find((row) => row.raid_id === item.raid.id) : null
     const preference = getCheckin(app.data, weekIso, memberId).raids?.[item.raid.id]
-    const answer = raidAnswer(app.data, weekIso, memberId, item)
-    return answer
+    const status = preference?.signupStatus ?? (preference?.participating === false ? 'absent' : null)
+    return status
       ? {
-          status:
-            answer === 'in' && preference?.signupStatus === 'late'
-              ? 'late'
-              : ANSWERS.find((choice) => choice.id === answer)?.status,
+          status,
           character_id: preference?.signedAs?.characterId,
           spec: preference?.signedAs?.spec,
           role: preference?.signedAs?.role,
@@ -139,6 +157,9 @@
   async function send(item, choice, retry = null) {
     const key = keyFor(item.raid.id)
     if (pending[key] || item.start <= now) return
+    const previousFocus = answerGroups[key]?.closest('.quick-raid')?.contains(document.activeElement)
+      ? document.activeElement
+      : null
     const responseStatus =
       choice.id === 'in' &&
       (arrival[key] ?? (current(item)?.status === 'late' ? 'late' : 'on-time')) === 'late'
@@ -165,6 +186,9 @@
         },
       })
       app.data = next
+      choices = { ...choices, [key]: undefined }
+      editing = { ...editing, [key]: false }
+      void restoreAnswerFocus(key, previousFocus)
       offerUndo(
         `${responseStatus === 'late' ? 'Signed up · arriving late' : choice.saved} for ${item.raid.name}.`,
         previous,
@@ -201,6 +225,7 @@
         label: 'Undo',
         run: () => void undo(guildId, originalScope, item, result.undoId),
       })
+      void restoreAnswerFocus(key, previousFocus)
     } catch (error) {
       if (originalScope === scope) failures = { ...failures, [key]: { message: error.message, args, choice } }
     } finally {
@@ -243,7 +268,7 @@
           {:else if online && loaded.error}Answer unavailable
           {:else}Choose your answer{/if}
         </p>
-        {#if row?.character_id}
+        {#if row?.character_id && row.status !== 'absent'}
           <small
             >Signed up as {characters.find((c) => c.id === row.character_id)?.name ?? 'your character'} · {row.spec ??
               character?.spec} · {row.role ?? character?.role}</small
@@ -296,12 +321,15 @@
           </details>
         {:else if !characters.length}<button onclick={() => (app.view = 'characters')}>Add a character</button
           >{/if}
-        <div class="answer-buttons" role="group" aria-label={`Your answer for ${item.raid.name}`}>
+        <div
+          class="answer-buttons"
+          role="group"
+          aria-label={`Your answer for ${item.raid.name}`}
+          bind:this={answerGroups[key]}
+        >
           {#if row && !editing[key]}
-            <button
-              class="text-button"
-              disabled={pending[key]}
-              onclick={() => (editing = { ...editing, [key]: true })}>Change answer</button
+            <button class="text-button" disabled={pending[key]} onclick={() => editAnswer(key)}
+              >Change answer</button
             >
           {:else}
             {#each ANSWERS as choice (choice.id)}
@@ -317,7 +345,7 @@
             {/each}
           {/if}
         </div>
-        {#if choices[key] && selected && selected.id !== 'out'}
+        {#if editing[key] && choices[key] && selected && selected.id !== 'out'}
           <button class="save-choices" disabled={pending[key]} onclick={() => send(item, selected)}
             >Save character & spec</button
           >

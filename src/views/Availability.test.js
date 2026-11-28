@@ -35,7 +35,7 @@ describe('Availability view', () => {
     expect(checkin.checkedIn).toBe(true)
     expect(checkin.ranges).toHaveLength(1)
     expect(container.querySelector('small[role=status]').textContent).toMatch(
-      /Checked in Â· changes save automatically/,
+      /Checked in · changes save automatically/,
     )
   })
 
@@ -43,10 +43,10 @@ describe('Availability view', () => {
     app.data = { ...app.data, weeks: {}, templates: {} }
     render(Availability)
     expect(screen.getByText(/Either answer completes your setup/)).toBeTruthy()
-    await fireEvent.click(screen.getByRole('button', { name: 'Canâ€™t make it this week' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Can’t make it this week' }))
     const done = screen.getByRole('region', { name: 'Setup complete' })
     expect(done.textContent).toContain('No available times saved')
-    expect(done.textContent).toContain('doesnâ€™t guarantee a place')
+    expect(done.textContent).toMatch(/availability does not\s+guarantee a place/)
     await fireEvent.click(screen.getByRole('button', { name: 'Go to Raids' }))
     expect(app.view).toBe('home')
   })
@@ -59,8 +59,8 @@ describe('Availability view', () => {
 
   test('away dates explain they affect chosen dates while usual schedule repeats across weeks', () => {
     render(Availability)
-    expect(screen.getByText('Only skips the dates you choose; your other weeks stay unchanged.')).toBeTruthy()
-    expect(screen.getByText('Repeats weekly. Pause it to skip whole weeks until you resume.')).toBeTruthy()
+    expect(screen.getByText(/Specific dates use/)).toBeTruthy()
+    expect(screen.getByText(/Skip specific dates or pause your usual schedule/)).toBeTruthy()
   })
 
   test('resetting a one-week exception to usual times asks first and preserves raid choices', async () => {
@@ -83,9 +83,9 @@ describe('Availability view', () => {
     expect(checkin.raids['raid-20'].participating).toBe(false)
   })
 
-  test('"Canâ€™t make it this week" records a response with no availability', async () => {
+  test('"Can’t make it this week" records a response with no availability', async () => {
     const { container } = render(Availability)
-    await fireEvent.click(screen.getByRole('button', { name: 'Canâ€™t make it this week' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Can’t make it this week' }))
     expect(getCheckin(app.data, NEW_WEEK, 'm0')).toMatchObject({ checkedIn: true, ranges: [] })
     expect(container.querySelector('small[role=status]').textContent).toMatch(/no available times saved/)
   })
@@ -118,9 +118,9 @@ describe('Availability view', () => {
 
   test('warns when no character is offered', async () => {
     render(Availability)
-    expect(screen.queryByText(/canâ€™t place you/)).toBeNull()
+    expect(screen.queryByText(/can’t place you/)).toBeNull()
     for (const box of screen.getAllByRole('checkbox')) await fireEvent.click(box)
-    expect(screen.getByText(/canâ€™t place you/)).toBeTruthy()
+    expect(screen.getByText(/can’t place you/)).toBeTruthy()
   })
 
   test('a whole paint gesture is one undo and day clearing can also be undone', async () => {
@@ -145,7 +145,7 @@ describe('Availability view', () => {
     await fireEvent.change(screen.getByLabelText('Tue until'), { target: { value: String(interval.end) } })
     await fireEvent.click(screen.getByRole('button', { name: 'Add times for Tue' }))
     expect(getCheckin(app.data, NEW_WEEK, 'm0').ranges).toEqual([interval])
-    await fireEvent.click(screen.getByRole('button', { name: 'Canâ€™t make it this week' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Can’t make it this week' }))
     expect(getCheckin(app.data, NEW_WEEK, 'm0').ranges).toEqual([])
     runToastAction()
     expect(getCheckin(app.data, NEW_WEEK, 'm0').ranges).toEqual([interval])
@@ -163,7 +163,7 @@ describe('Availability view', () => {
 
   test('the usual-schedule editor shares the member editor preference', async () => {
     render(Availability)
-    await fireEvent.click(screen.getByRole('button', { name: 'Set my usual schedule' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Repeat weekly' }))
     const editorGroup = screen.getByRole('group', { name: 'Usual schedule editor' })
     await fireEvent.click(within(editorGroup).getByRole('button', { name: 'Paint grid' }))
     expect(
@@ -171,7 +171,7 @@ describe('Availability view', () => {
         ?.textContent,
     ).toContain('Paint grid')
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await fireEvent.click(screen.getByRole('button', { name: 'Set my usual schedule' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Repeat weekly' }))
     const reopenedGroup = screen.getByRole('group', { name: 'Usual schedule editor' })
     expect(
       within(reopenedGroup).getByRole('button', { name: 'Paint grid' }).getAttribute('aria-pressed'),
@@ -185,10 +185,10 @@ describe('Availability undo with other people editing', () => {
     app.data = setCurrentWeek(createSeedState(), NEW_WEEK)
   })
 
-  test('undo restores only my check-in and keeps another playerâ€™s change made meanwhile', async () => {
+  test('undo restores only my check-in and keeps another player’s change made meanwhile', async () => {
     const mine = getCheckin(app.data, NEW_WEEK, app.data.currentMemberId)
     render(Availability)
-    await fireEvent.click(screen.getByRole('button', { name: 'Canâ€™t make it this week' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Can’t make it this week' }))
     const other = app.data.members.find((m) => m.id !== app.data.currentMemberId).id
     app.data = markUnavailable(app.data, app.data.currentWeek, other)
     runToastAction()
