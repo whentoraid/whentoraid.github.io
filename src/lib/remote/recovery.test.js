@@ -6,6 +6,7 @@ import { stateToRows } from './rows.js'
 const ZONE = 'America/Los_Angeles'
 const BEFORE_DEADLINE = Date.parse('2026-09-28T12:00:00Z')
 const AFTER_DEADLINE = Date.parse('2026-10-02T12:00:00Z')
+const TWO_WEEKS_LATER = Date.parse('2026-10-14T12:00:00Z')
 // Friday Oct 2, guild time: 7–10 pm and 8–10 pm.
 const SEVEN_TO_TEN = { start: Date.parse('2026-10-03T02:00:00Z'), end: Date.parse('2026-10-03T05:00:00Z') }
 const EIGHT_TO_TEN = { start: Date.parse('2026-10-03T03:00:00Z'), end: Date.parse('2026-10-03T05:00:00Z') }
@@ -62,12 +63,17 @@ describe('an unsaved availability edit', () => {
     expect(describeFor(draft, draft)[0].outcome).toBe('saved')
   })
 
-  test('can no longer be applied after the week’s check-ins closed, except by an officer', () => {
+  test('can still be applied after the deadline, while the week is this week or last week', () => {
     const draft = withCheckin(base, 'm0', { ranges: [EIGHT_TO_TEN] })
-    const [closed] = describeFor(draft, base, { now: AFTER_DEADLINE })
+    expect(describeFor(draft, base, { now: AFTER_DEADLINE })[0].outcome).toBe('ready')
+  })
+
+  test('can no longer be applied once the week is older than last week, except by an officer', () => {
+    const draft = withCheckin(base, 'm0', { ranges: [EIGHT_TO_TEN] })
+    const [closed] = describeFor(draft, base, { now: TWO_WEEKS_LATER })
     expect(closed.outcome).toBe('closed')
-    expect(closed.reason).toMatch(/^Check-ins for this week closed Wed, Sep 30, 6:00 PM PDT/)
-    expect(describeFor(draft, base, { now: AFTER_DEADLINE, officer: true })[0].outcome).toBe('ready')
+    expect(closed.reason).toMatch(/^The week of Sep 28 is locked/)
+    expect(describeFor(draft, base, { now: TWO_WEEKS_LATER, officer: true })[0].outcome).toBe('ready')
   })
 })
 

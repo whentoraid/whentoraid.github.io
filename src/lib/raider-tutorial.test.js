@@ -10,8 +10,11 @@ test('tutorial progress is scoped to the guild and member, including pause and c
   expect(readTutorial('guild-a:member-a')).toEqual({ status: 'paused', step: 1 })
   expect(readTutorial('guild-b:member-a').status).toBe('new')
   expect(readTutorial('guild-a:member-b').status).toBe('new')
-  saveTutorial('guild-a:member-a', 'complete', 2)
-  expect(readTutorial('guild-a:member-a')).toEqual({ status: 'complete', step: 2 })
+  saveTutorial('guild-a:member-a', 'complete', 1)
+  expect(readTutorial('guild-a:member-a')).toEqual({ status: 'complete', step: 1 })
+  // Progress saved on the retired practice step resumes on availability.
+  saveTutorial('guild-a:member-a', 'active', 2)
+  expect(readTutorial('guild-a:member-a')).toEqual({ status: 'active', step: 1 })
 })
 
 test('unavailable or corrupt browser storage does not prevent the tutorial', () => {
@@ -29,19 +32,10 @@ test('unavailable or corrupt browser storage does not prevent the tutorial', () 
   }
 })
 
-test('a late join uses next week unless there is still an announced raid to answer', () => {
+test('a late join still sets availability for this week, which stays open after the deadline', () => {
   const state = createSeedState()
   state.weeks = {}
-  const now = Date.parse('2026-10-04T12:00:00Z')
-  expect(tutorialWeek(state, now)).toBe('2026-10-05')
-  const start = now + 3600000
-  state.weeks[SEED_WEEK] = {
-    checkins: {},
-    plans: { 'raid-20': { published: { start, end: start + 3600000, team: [] } } },
-  }
-  expect(tutorialWeek(state, now)).toBe(SEED_WEEK)
-  state.weeks[SEED_WEEK].plans['raid-20'].cancelled = true
-  expect(tutorialWeek(state, now)).toBe('2026-10-05')
+  expect(tutorialWeek(state, Date.parse('2026-10-04T12:00:00Z'))).toBe(SEED_WEEK)
 })
 
 test('the first character becomes the main; adding an alt keeps the main', () => {

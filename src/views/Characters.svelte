@@ -2,6 +2,7 @@
   import CharacterDialog from '../components/CharacterDialog.svelte'
   import PageTitle from '../components/PageTitle.svelte'
   import { app } from '../lib/app.svelte.js'
+  import { RAIDER_TUTORIAL } from '../lib/features.js'
   import { CLASS_COLORS } from '../lib/constants.js'
   import { characterById, charactersOf, setMainCharacter } from '../lib/model.js'
   import { hasGivenAvailability, onboardingSteps } from '../lib/personal-raids.js'
@@ -55,7 +56,9 @@
       add alts later.
     </p>
     <button class="primary" onclick={() => (editing = { characterId: null })}>Add my first character</button>
-    <button onclick={() => (app.tutorialRequested = true)}>Guide me through setup</button>
+    {#if RAIDER_TUTORIAL}
+      <button onclick={() => (app.tutorialRequested = true)}>Guide me through setup</button>
+    {/if}
   </section>
 {:else if needsAvailability}
   <section class="panel" aria-label="Next setup step">

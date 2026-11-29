@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte'
   import { MAX_RESPONSE_NOTE } from '../lib/raid-services.js'
   import { placeStatus } from '../lib/raid-status.js'
   import {
@@ -13,7 +14,7 @@
    * check-in deadline, since that is when late changes matter most.
    * `item` is one of `personalRaids()`, with the player's assignment.
    */
-  let { item, memberId } = $props()
+  let { item, memberId, onstatus = () => {} } = $props()
 
   const key = $derived(responseKey(item.weekIso, item.raidId, item.plan))
   const canRespond = $derived(canRespondAs(memberId))
@@ -26,6 +27,11 @@
   /** M12: the answer that did not reach the server, for Try again. */
   let failed = $state(null)
   const current = $derived(loadedKey === key ? response : null)
+  $effect(() => {
+    const label =
+      loadedKey === key ? placeStatus(current) : error ? 'Confirmation unavailable' : 'Loading confirmation'
+    untrack(() => onstatus(label))
+  })
 
   $effect(() => {
     const wanted = key

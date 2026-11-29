@@ -1,6 +1,4 @@
-import { checkinsClosed } from './checkins.js'
-import { announcedRaids } from './raid-answers.js'
-import { addDays, mondayOf, todayIso } from './time.js'
+import { mondayOf, todayIso } from './time.js'
 
 const PREFIX = 'whentoraid-raider-tutorial:'
 
@@ -8,8 +6,9 @@ const PREFIX = 'whentoraid-raider-tutorial:'
 export function readTutorial(scope) {
   try {
     const value = JSON.parse(localStorage.getItem(PREFIX + scope))
+    // Step 2 was the old practice step; progress saved there resumes on availability.
     if (['active', 'paused', 'complete'].includes(value?.status) && [0, 1, 2].includes(value.step))
-      return value
+      return { status: value.status, step: Math.min(value.step, 1) }
   } catch {
     // The tutorial works without browser storage.
   }
@@ -24,9 +23,7 @@ export function saveTutorial(scope, status, step) {
   }
 }
 
-/** Direct raid answers remain open after the weekly deadline. Otherwise start in an open week. */
+/** The week the tutorial sends a player to: this week, which players can always change. */
 export function tutorialWeek(state, now = Date.now()) {
-  const week = mondayOf(todayIso(state.guild.timezone, now))
-  if (announcedRaids(state, week).some((item) => item.start > now)) return week
-  return checkinsClosed(state, week, now) ? addDays(week, 7) : week
+  return mondayOf(todayIso(state.guild.timezone, now))
 }

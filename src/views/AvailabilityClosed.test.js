@@ -14,8 +14,11 @@ vi.mock('../lib/remote/sync.svelte.js', () => ({
   remote: { guildId: 'test', status: 'saved' },
 }))
 
-// The week of Oct 5 closed on Wednesday Oct 7, 6 pm Los Angeles time (Oct 8, 01:00 UTC).
-const CLOSED_WEEK = '2026-10-05'
+// It is Thursday Oct 8: this week (Oct 5) is past its Wednesday deadline but stays open, as does
+// last week (Sep 28). Sep 21 and earlier are locked to players.
+const THIS_WEEK = '2026-10-05'
+const LAST_WEEK = '2026-09-28'
+const LOCKED_WEEK = '2026-09-21'
 const OPEN_WEEK = '2026-10-12'
 
 beforeEach(() => {
@@ -25,38 +28,48 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers())
 
-test('after the deadline a player sees the week but cannot change it', () => {
-  app.data = setCurrentWeek(createSeedState(), CLOSED_WEEK)
+test.each([THIS_WEEK, LAST_WEEK])('after the deadline a player can still change the week of %s', (week) => {
+  app.data = setCurrentWeek(createSeedState(), week)
   const { container } = render(Availability)
-  expect(screen.getByText(/Check-ins for this week closed at the deadline/)).toBeTruthy()
-  expect(container.querySelector('.availability-times').inert).toBe(true)
+  expect(screen.queryByText(/is locked/)).toBeNull()
+  expect(container.querySelector('.availability-times').getAttribute('aria-disabled')).toBeNull()
+  expect(container.querySelector('fieldset').disabled).toBe(false)
+})
+
+test('a week before last week is locked, and tapping its grid brings the player to this week', async () => {
+  app.data = setCurrentWeek(createSeedState(), LOCKED_WEEK)
+  const { container } = render(Availability)
+  expect(screen.getByText(/The week of Sep 21 is locked/)).toBeTruthy()
   expect(container.querySelector('fieldset').disabled).toBe(true)
+  await fireEvent.pointerDown(container.querySelector('.availability-times'))
+  expect(app.data.currentWeek).toBe(THIS_WEEK)
+})
+
+test('the locked-week note offers a way to this week', async () => {
+  app.data = setCurrentWeek(createSeedState(), LOCKED_WEEK)
+  render(Availability)
+  await fireEvent.click(screen.getByRole('button', { name: 'Go to this week' }))
+  expect(app.data.currentWeek).toBe(THIS_WEEK)
 })
 
 test('a week whose deadline is ahead stays editable', () => {
   app.data = setCurrentWeek(createSeedState(), OPEN_WEEK)
   const { container } = render(Availability)
-  expect(screen.queryByText(/closed at the deadline/)).toBeNull()
+  expect(screen.queryByText(/is locked/)).toBeNull()
   const scope = container.querySelector('.edit-scope').textContent
   expect(scope).toContain(formatWeekRange(OPEN_WEEK))
   expect(scope).toContain('This week only')
   // Players read the deadline in their own timezone by default.
   const due = formatDeadline(deadlineUtc(app.data, OPEN_WEEK), viewerZone)
   expect(screen.getByText(/Answer by/).textContent).toContain(due)
-  expect(container.querySelector('.availability-times').inert).toBeFalsy()
   expect(container.querySelector('fieldset').disabled).toBe(false)
 })
 
-test('a closed weekly editor still lets a member pause the usual schedule from next week', async () => {
-  app.data = setCurrentWeek(createSeedState(), CLOSED_WEEK)
-  app.data = saveAvailabilityTemplate(app.data, CLOSED_WEEK, 'm0')
-  const closedAnswer = getCheckin(app.data, CLOSED_WEEK, 'm0')
-  const { container } = render(Availability)
-  const pause = screen.getByRole('region', { name: 'Pause whole weeks' })
-  expect(pause.closest('[inert]')).toBeNull()
-  expect(container.querySelector('.availability-times').inert).toBe(true)
+test('after the deadline a member can still pause their usual schedule from this week', async () => {
+  app.data = setCurrentWeek(createSeedState(), THIS_WEEK)
+  app.data = saveAvailabilityTemplate(app.data, THIS_WEEK, 'm0')
+  render(Availability)
   await fireEvent.submit(screen.getByRole('button', { name: 'Pause usual schedule' }).closest('form'))
-  expect(app.data.templates.m0.pausedFrom).toBe(OPEN_WEEK)
-  expect(getCheckin(app.data, CLOSED_WEEK, 'm0')).toEqual(closedAnswer)
+  expect(app.data.templates.m0.pausedFrom).toBe(THIS_WEEK)
   expect(getCheckin(app.data, OPEN_WEEK, 'm0').paused).toBe(true)
 })

@@ -10,6 +10,9 @@ import { templateFromRanges } from '../lib/availability-template.js'
 import { localRaidResponses, saveLocalRaidResponse } from '../lib/raid-services.js'
 import { remote } from '../lib/remote/sync.svelte.js'
 
+const cards = () => screen.getAllByRole('article').filter((node) => node.hasAttribute('data-raid-key'))
+const firstRaid = () => cards()[0]
+
 beforeEach(() => {
   localStorage.clear()
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -44,32 +47,34 @@ test('announced future raid dates can be answered from Home without exposing a d
   }
   render(Home)
 
-  const future = screen.getByRole('region', { name: 'Future raids to answer' })
-  expect(within(future).getByRole('heading', { name: /Oct 5/ })).toBeTruthy()
+  const future = screen.getByRole('region', { name: 'Raids · Oct 5–11' })
   expect(within(future).getByRole('group', { name: /Your answer for 20-player Raid/ })).toBeTruthy()
   expect(within(future).queryByText(/Draft/)).toBeNull()
 })
 
-test('List and Calendar show the same announced raids and statuses', async () => {
+test('list, week board and calendar share one raid and preserve its confirmation', async () => {
   render(Home)
 
   const agenda = screen.getByRole('region', { name: 'Upcoming raids' })
   expect(within(agenda).getByText('20-player Raid')).toBeTruthy()
-  expect(within(agenda).getByText('Your spot')).toBeTruthy()
+  await fireEvent.click(within(firstRaid()).getByRole('button', { name: 'I’ll be there' }))
+  await within(firstRaid()).findByText('You confirmed you’ll be there.')
   const views = within(agenda).getByRole('group', { name: 'Raid view' })
+  const original = firstRaid()
+  await fireEvent.click(within(views).getByRole('button', { name: 'Week board' }))
+  expect(firstRaid()).toBe(original)
+  expect(cards()).toHaveLength(1)
   await fireEvent.click(within(views).getByRole('button', { name: /Calendar/ }))
   const calendarRaid = within(agenda).getByRole('button', { name: /20-player Raid/ })
   expect(calendarRaid).toBeTruthy()
-  expect(within(agenda).getByText(/Your spot/)).toBeTruthy()
+  expect(calendarRaid.textContent).toContain('Confirmed')
   await fireEvent.click(calendarRaid)
-  const raidRow = within(agenda)
-    .getAllByRole('listitem')
-    .find((entry) => entry.textContent.includes('20-player Raid'))
+  const raidRow = firstRaid()
   expect(document.activeElement).toBe(raidRow)
-  expect(within(raidRow).getByRole('button', { name: 'I’ll be there' })).toBeTruthy()
+  expect(within(raidRow).getByText('You confirmed you’ll be there.')).toBeTruthy()
 })
 
-test('an upcoming raid action opens its week answer controls', async () => {
+test('future raid answers stay in their own week and are edited in place', async () => {
   app.data.settings.raids.find((raid) => raid.id === 'raid-20').series = {
     startDate: '2026-10-05',
     endDate: '2026-10-10',
@@ -81,19 +86,20 @@ test('an upcoming raid action opens its week answer controls', async () => {
   app.data = { ...app.data, currentMemberId: 'm1' }
   render(Home)
 
-  const agenda = screen.getByRole('region', { name: 'Upcoming raids' })
-  const answerButtons = within(agenda).getAllByRole('button', { name: 'Answer raid' })
-  await fireEvent.click(answerButtons[answerButtons.length - 1])
-  const details = document.getElementById('raid-answers-2026-10-05')
-  expect(details.open).toBe(true)
-  expect(document.activeElement.id).toBe('raid-answers-2026-10-05')
+  const future = cards().at(-1)
+  const previous = app.data.weeks[SEED_WEEK].checkins.m1
+  await fireEvent.click(within(future).getByRole('button', { name: 'I’m in' }))
+  expect(app.data.weeks['2026-10-05'].checkins.m1.raids['raid-20'].signupStatus).toBe('signed')
+  expect(app.data.weeks[SEED_WEEK].checkins.m1).toEqual(previous)
+  expect(within(future).getByRole('button', { name: 'Change answer' })).toBeTruthy()
 })
 
 test('shows the current member’s published assignment and opens its week and raid', async () => {
   render(Home)
-  const next = screen.getByRole('region', { name: 'Next raid assignment' })
+  const next = firstRaid()
   expect(within(next).getByText('Stoneguard')).toBeTruthy()
-  expect(within(next).getByText('Tank')).toBeTruthy()
+  expect(next.textContent).toContain('Tank')
+  expect(cards()).toHaveLength(1)
   expect(screen.getByText('You’re ready for planning')).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Getting ready to raid' })).toBeNull()
   await fireEvent.click(within(next).getByRole('button', { name: 'View published roster' }))
@@ -106,9 +112,9 @@ test('shows the current member’s published assignment and opens its week and r
 test('another player is not shown someone else’s assignment', () => {
   app.data = { ...app.data, currentMemberId: 'm1' }
   render(Home)
-  expect(screen.queryByRole('region', { name: 'Next raid assignment' })).toBeNull()
-  expect(screen.getByRole('region', { name: 'Answer this week’s raids' })).toBeTruthy()
-  expect(screen.queryByText('YOUR CHARACTER')).toBeNull()
+  expect(screen.queryByText('YOUR NEXT RAID')).toBeNull()
+  expect(within(firstRaid()).getByRole('group', { name: /Your answer for/ })).toBeTruthy()
+  expect(screen.queryByText('Stoneguard')).toBeNull()
   expect(screen.getByRole('button', { name: 'View published roster' })).toBeTruthy()
 })
 
@@ -126,10 +132,7 @@ test('a newly joined player is guided to add a character and check in', async ()
 
 test('a rostered player confirms their place, then reports a late problem with a note', async () => {
   render(Home)
-  const agenda = screen.getByRole('region', { name: 'Upcoming raids' })
-  const next = within(agenda)
-    .getAllByRole('listitem')
-    .find((entry) => entry.textContent.includes('20-player Raid'))
+  const next = firstRaid()
   await fireEvent.click(within(next).getByRole('button', { name: 'Tentative' }))
   expect(await within(next).findByText(/You’re tentative/)).toBeTruthy()
   expect(localRaidResponses('browser', SEED_WEEK, 'raid-20')[0].status).toBe('tentative')
@@ -155,10 +158,7 @@ test('a response given before the raid time changed is not shown as current', as
   const earlier = { ...published, start: published.start - 3600000, end: published.end - 3600000 }
   saveLocalRaidResponse('browser', SEED_WEEK, 'raid-20', 'm0', earlier, 'unavailable', 'Old')
   render(Home)
-  const agenda = screen.getByRole('region', { name: 'Upcoming raids' })
-  const next = within(agenda)
-    .getAllByRole('listitem')
-    .find((entry) => entry.textContent.includes('20-player Raid'))
+  const next = firstRaid()
   expect(await within(next).findByRole('button', { name: 'I’ll be there' })).toBeTruthy()
   expect(within(next).queryByText(/Old/)).toBeNull()
 })
@@ -166,46 +166,41 @@ test('a response given before the raid time changed is not shown as current', as
 test('an officer’s My raids stays about their own raids and links to the officer dashboard', async () => {
   render(Home)
   expect(screen.queryByRole('region', { name: 'Officer dashboard' })).toBeNull()
-  const jump = screen.getByRole('navigation', { name: 'On this page' })
+  const jump = screen.getByRole('navigation', { name: 'Related pages' })
   await fireEvent.click(within(jump).getByRole('button', { name: /Open officer dashboard/ }))
   expect(app.view).toBe('officer')
 })
 
-test('the On this page bar jumps to and focuses each part of the page', async () => {
+test('availability is a compact disclosure with a direct edit action', async () => {
   render(Home)
-  const jump = screen.getByRole('navigation', { name: 'On this page' })
-  await fireEvent.click(within(jump).getByRole('button', { name: 'Availability' }))
-  expect(document.activeElement).toBe(screen.getByRole('region', { name: 'This week’s check-in' }))
-  await fireEvent.click(within(jump).getByRole('button', { name: 'Raids' }))
-  expect(document.activeElement.id).toBe('home-agenda')
+  const summary = screen.getByText('This week’s availability').closest('details')
+  expect(summary.open).toBe(false)
+  summary.open = true
+  await fireEvent.click(within(summary).getByRole('button', { name: 'Update my availability' }))
+  expect(app.view).toBe('availability')
+  expect(app.data.currentWeek).toBe(SEED_WEEK)
 })
 
 test('the confirmation includes the assigned character and does not duplicate a signup', () => {
   render(Home)
-  const agenda = screen.getByRole('region', { name: 'Upcoming raids' })
-  const next = within(agenda)
-    .getAllByRole('listitem')
-    .find((entry) => entry.textContent.includes('20-player Raid'))
-  expect(within(next).getByText(/Stoneguard · Tank/)).toBeTruthy()
+  const next = firstRaid()
+  expect(next.querySelector('.character').textContent).toContain('Stoneguard · Tank')
   expect(within(next).getByRole('button', { name: 'I’ll be there' })).toBeTruthy()
-  expect(screen.queryByRole('region', { name: 'Answer this week’s raids' })).toBeNull()
+  expect(within(next).queryByRole('group', { name: /Your answer for/ })).toBeNull()
 })
 
 test('a player answers a raid in one tap, and only that raid changes', async () => {
   app.data = { ...app.data, currentMemberId: 'm1' }
   render(Home)
-  const quick = screen.getByRole('region', { name: 'Answer this week’s raids' })
+  const quick = firstRaid()
   const group = within(quick).getByRole('group', { name: /Your answer for/ })
   await fireEvent.click(within(group).getByRole('button', { name: 'Can’t make it' }))
   const [raid] = announcedRaids(app.data, SEED_WEEK)
   expect(raidAnswer(app.data, SEED_WEEK, 'm1', raid)).toBe('out')
   expect(within(group).getByRole('button', { name: 'Change answer' })).toBeTruthy()
   expect(within(quick).getByText(/Your answer/).textContent).toContain('Not attending')
-  const agenda = screen.getByRole('region', { name: 'Upcoming raids' })
-  const answeredRaid = within(agenda)
-    .getAllByRole('listitem')
-    .find((entry) => within(entry).queryByRole('heading', { name: raid.raid.name }))
-  expect(within(answeredRaid).getByRole('button', { name: 'Change answer' })).toBeTruthy()
+  expect(cards()).toHaveLength(1)
+  expect(within(quick).getByRole('button', { name: 'Change answer' })).toBeTruthy()
 })
 
 test('weekly summary distinguishes tentative-only times from an empty availability answer', () => {
@@ -219,7 +214,7 @@ test('weekly summary distinguishes tentative-only times from an empty availabili
     true,
   )
   render(Home)
-  const summary = screen.getByRole('region', { name: 'This week’s check-in' })
+  const summary = screen.getByText('This week’s availability').closest('details')
   expect(summary.textContent).toContain('You saved tentative times. Officers can see them when planning.')
   expect(summary.textContent).not.toContain('can’t make it this week')
 })
@@ -227,7 +222,7 @@ test('weekly summary distinguishes tentative-only times from an empty availabili
 test('weekly summary describes empty legacy times neutrally', () => {
   app.data = markUnavailable(app.data, SEED_WEEK, 'm0')
   render(Home)
-  const summary = screen.getByRole('region', { name: 'This week’s check-in' })
+  const summary = screen.getByText('This week’s availability').closest('details')
   expect(summary.textContent).toContain('No available times are saved for this week.')
   expect(summary.textContent).not.toContain('can’t make it this week')
 })
@@ -248,7 +243,7 @@ test('an online player with a first assignment can open Profile for calendar set
   Object.assign(remote, { guildId: 'guild-1', memberId: 'm0', officer: false })
   try {
     render(Home)
-    const next = screen.getByRole('region', { name: 'Next raid assignment' })
+    const next = firstRaid()
     await fireEvent.click(within(next).getByRole('button', { name: /Follow your raids in your calendar/ }))
     expect(app.view).toBe('profile')
   } finally {
@@ -271,10 +266,7 @@ test('Profile remains available before a first assignment', () => {
 test('a rostered player confirms directly on their assignment without an inbox duplicate', async () => {
   render(Home)
   expect(screen.queryByText('Confirm your place in 20-player Raid')).toBeNull()
-  const agenda = screen.getByRole('region', { name: 'Upcoming raids' })
-  const next = within(agenda)
-    .getAllByRole('listitem')
-    .find((entry) => entry.textContent.includes('20-player Raid'))
+  const next = firstRaid()
   await fireEvent.click(within(next).getByRole('button', { name: 'I’ll be there' }))
   await within(next).findByText('You confirmed you’ll be there.')
   await vi.waitFor(() => expect(screen.queryByText('Confirm your place in 20-player Raid')).toBeNull())

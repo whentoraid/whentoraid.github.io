@@ -6,7 +6,6 @@
     templateFor,
     templateNeedsReview,
   } from '../lib/availability-template.js'
-  import { changesClosedWeek, checkinsClosed } from '../lib/checkins.js'
   import { own } from '../lib/ids.js'
   import {
     confirmAvailabilityTemplate,
@@ -15,7 +14,6 @@
     setAvailabilityTemplateEnd,
     setAvailabilityTemplateReview,
   } from '../lib/model.js'
-  import { canManage } from '../lib/remote/sync.svelte.js'
   import { addDays, formatMonthDay, mondayOf, todayIso } from '../lib/time.js'
   import { offerUndo, showToast } from '../lib/toast.svelte.js'
   import { untrack } from 'svelte'
@@ -33,26 +31,17 @@
   )
   const today = $derived(todayIso(app.data.guild.timezone))
   const thisWeek = $derived(mondayOf(today))
-  /** Players cannot change a week whose check-ins closed, so changes start the week after. */
-  const firstWeek = $derived(
-    !canManage() && checkinsClosed(app.data, thisWeek) ? addDays(thisWeek, 7) : thisWeek,
-  )
-  const weeks = $derived(Array.from({ length: WEEKS_AHEAD }, (_, i) => addDays(firstWeek, 7 * i)))
+  /** This week is always open to players, so changes can start now. */
+  const weeks = $derived(Array.from({ length: WEEKS_AHEAD }, (_, i) => addDays(thisWeek, 7 * i)))
   const weekLabel = (week) => `week of ${formatMonthDay(week)}`
 
   const reviewDue = $derived(templateNeedsReview(template, today))
   /** Opens by itself when a review is due; after that the member decides. */
   let expanded = $state(untrack(() => reviewDue))
 
-  /** Apply a change unless it would alter a week whose check-ins closed; Undo restores the last state. */
+  /** Apply a change; Undo restores the last state. */
   function change(next, message) {
     const previous = app.data
-    if (!canManage() && changesClosedWeek(previous, next, memberId)) {
-      showToast(
-        'This week’s check-ins have closed and your usual schedule fills them in. Change it from next week instead.',
-      )
-      return
-    }
     app.data = next
     offerUndo(message, previous)
   }

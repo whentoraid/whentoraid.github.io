@@ -58,16 +58,13 @@ select is(pg_temp.stored() #>> '{previous,fromWeek}', (select (week - 14)::text 
 select is(pg_temp.stored() -> 'reviewWeeks', '4'::jsonb, 'the review interval carries over');
 select is(pg_temp.stored() -> 'slots', '[0,1,86,87,88,89]'::jsonb, 'Monday stays, Sunday is added');
 
--- After this week's check-ins close, changes start next week and this week keeps its times.
+-- After this week's deadline passes, changes still start this week: it stays open to players.
 update public.guilds set settings = jsonb_set(settings, '{checkinDeadline}', '{"day": 0, "minutes": 0}')
 where id = '00000000-0000-0000-0000-00000000e001';
-create temp table closed as select public.template_for_week(pg_temp.stored(), (select week from clock)) as this_week;
-select is((pg_temp.show() ->> 'week')::date, (select week + 7 from clock), 'a closed week moves changes to next week');
+select is((pg_temp.show() ->> 'week')::date, (select week from clock), 'a passed deadline still starts changes this week');
 select is(pg_temp.set('{0}', null, null, false) ->> 'outcome', 'saved', 'and saving still works');
-select is(pg_temp.stored() ->> 'fromWeek', (select (week + 7)::text from clock), 'from next week');
-select is(public.template_for_week(pg_temp.stored(), (select week from clock)), (select this_week from closed),
-  'this week keeps exactly the times it had');
-select is(pg_temp.stored() -> 'slots', '[86,87,88,89]'::jsonb, 'next week drops Monday');
+select is(pg_temp.stored() ->> 'fromWeek', (select week::text from clock), 'from this week');
+select is(pg_temp.stored() -> 'slots', '[86,87,88,89]'::jsonb, 'this week drops Monday');
 update public.guilds set settings = jsonb_set(settings, '{checkinDeadline}', 'null')
 where id = '00000000-0000-0000-0000-00000000e001';
 

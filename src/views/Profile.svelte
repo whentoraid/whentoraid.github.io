@@ -5,6 +5,7 @@
   import Characters from './Characters.svelte'
   import PageTitle from '../components/PageTitle.svelte'
   import { app } from '../lib/app.svelte.js'
+  import { RAIDER_TUTORIAL } from '../lib/features.js'
   import { remote } from '../lib/remote/sync.svelte.js'
   import { displayZone } from '../lib/display.svelte.js'
   import { memberById } from '../lib/model.js'
@@ -52,7 +53,9 @@
   <h2>Account and help</h2>
   <div class="buttons">
     <button onclick={onaccount}>Manage account & guilds</button>
-    <button onclick={() => (app.tutorialRequested = true)}>Raider tutorial</button>
+    {#if RAIDER_TUTORIAL}
+      <button onclick={() => (app.tutorialRequested = true)}>Raider tutorial</button>
+    {/if}
     <button onclick={onfeedback}>Get help / send feedback</button>
   </div>
 </section>

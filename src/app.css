@@ -1442,6 +1442,17 @@ footer span {
 .member-table th[scope='row'] {
   font-weight: 600;
 }
+.member-table .member-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .member-table tbody tr:hover {
   background: #202931;
 }

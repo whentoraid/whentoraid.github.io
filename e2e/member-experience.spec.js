@@ -23,7 +23,7 @@ test('an unassigned member can answer Late with a raid spec after the weekly dea
   page,
 }, testInfo) => {
   await page.goto('./#/home')
-  const quick = page.getByRole('region', { name: 'Answer this week’s raids' })
+  const quick = page.locator('.raid-card').first()
   await expect(quick.getByRole('button', { name: 'I’m in', exact: true })).toBeInViewport()
   await expect(quick.getByLabel('Spec for this raid')).toBeHidden()
   await page.screenshot({ path: testInfo.outputPath('unanswered-raid.png'), fullPage: true })
@@ -52,7 +52,7 @@ test('timezone choice controls day dates and the Home raid label, and feedback i
   await page.getByRole('checkbox', { name: /Use my timezone/ }).uncheck()
   await expect(times).toHaveText('Times in America/Los Angeles')
   await navigate(page, 'Raids')
-  const quick = page.getByRole('region', { name: 'Answer this week’s raids' })
+  const quick = page.locator('.raid-card').first()
   await expect(quick.locator('.raid-time')).toContainText('PDT')
   const feedback = page.getByRole('button', { name: 'Something confusing? Send feedback' })
   if (!(await feedback.isVisible())) await page.getByRole('button', { name: 'More', exact: true }).click()
@@ -69,7 +69,7 @@ test('timezone choice controls day dates and the Home raid label, and feedback i
 
 test('keyboard signup keeps focus when answer controls collapse and reopen', async ({ page }) => {
   await page.goto('./#/home')
-  const quick = page.getByRole('region', { name: 'Answer this week’s raids' })
+  const quick = page.locator('.raid-card').first()
   const maybe = quick.getByRole('button', { name: 'Maybe', exact: true })
   await maybe.focus()
   await page.keyboard.press('Enter')
@@ -103,4 +103,7 @@ test('schedule preferences are optional and Profile exposes help and account acc
   await expect(account).toBeFocused()
   await help.getByRole('button', { name: 'Raider tutorial' }).click()
   await expect(page.getByRole('dialog', { name: 'Raider tutorial' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await help.getByRole('button', { name: 'Get help / send feedback' }).click()
+  await expect(page.getByRole('dialog', { name: 'Something confusing?' })).toBeVisible()
 })

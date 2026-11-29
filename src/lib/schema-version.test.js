@@ -19,3 +19,16 @@ test('app_schema_version() reports the newest migration', () => {
     .flatMap((sql) => [...sql.matchAll(/app_schema_version\(\)[\s\S]*?select '(\d{14})'::text/g)])
   expect(definitions.at(-1)?.[1]).toBe(newest)
 })
+
+/** Feedback records the page it was sent from; a page missing from the check makes sending fail. */
+test('member feedback accepts every page in the app', async () => {
+  const { VIEWS } = await import('./route.js')
+  const dir = join(cwd(), 'supabase', 'migrations')
+  const checks = readdirSync(dir)
+    .filter((name) => name.endsWith('.sql'))
+    .sort()
+    .map((name) => readFileSync(join(dir, name), 'utf8'))
+    .flatMap((sql) => [...sql.matchAll(/member_feedback_page_check check \(page in \(([^)]*)\)/g)])
+  const allowed = [...checks.at(-1)[1].matchAll(/'([a-z]+)'/g)].map((match) => match[1])
+  expect(allowed).toEqual(expect.arrayContaining(VIEWS))
+})

@@ -74,7 +74,8 @@ select throws_ok($$ insert into public.raid_answer_write_guard values (txid_curr
   '42501',null,'member cannot forge deadline capability');
 select throws_ok($$ select public.apply_guild_changes((select guild from t),pg_temp.revision(),
   jsonb_build_array(jsonb_build_object('table','checkins','kind','upsert','rows',jsonb_build_array(
-    pg_temp.checkin() || '{"ranges":[]}'::jsonb)))) $$,'23514',null,'ordinary weekly edits still enforce deadline');
+    pg_temp.checkin() || jsonb_build_object('week', (select week - 14 from t), 'ranges', '[]'::jsonb))))) $$,
+  '23514',null,'ordinary weekly edits still cannot change a locked week');
 select lives_ok($$ select public.undo_raid_answer((select request from t)) $$,'Undo works after weekly deadline');
 select is(pg_temp.checkin(),null::jsonb,'Undo restores absent checkin so usual schedule remains inherited');
 select is(pg_temp.signup(),null::jsonb,'Undo restores absent signup');
@@ -129,13 +130,14 @@ select throws_ok($$ select * from public.get_member_feedback((select guild from 
 select throws_ok($$ select * from public.member_feedback $$,'42501',null,'table cannot be read directly');
 select throws_ok($$ select public.send_member_feedback(gen_random_uuid(),guild,'','home',390,844) from t $$,'23514',null,'blank feedback rejected');
 select throws_ok($$ select public.send_member_feedback(gen_random_uuid(),guild,'message','https://secret.example',390,844) from t $$,'23514',null,'arbitrary URL context rejected');
-select public.send_member_feedback(gen_random_uuid(),guild,'Report '||n,'home',390,844) from t,generate_series(1,4) n;
+select public.send_member_feedback(gen_random_uuid(),guild,'Report '||n,case when n = 1 then 'profile' else 'home' end,390,844) from t,generate_series(1,4) n;
 select throws_ok($$ select public.send_member_feedback(gen_random_uuid(),guild,'sixth','home',390,844) from t $$,'23514',null,'feedback rate limit enforced');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000f3');
 select throws_ok($$ select public.send_member_feedback(gen_random_uuid(),guild,'hi','home',390,844) from t $$,'42501',null,'outsider cannot submit to guild');
 select throws_ok($$ select * from public.get_member_feedback((select guild from t)) $$,'42501',null,'outsider cannot read guild feedback');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000f1');
 select is((select count(*)::int from public.get_member_feedback((select guild from t))),5,'officer can read guild reports');
+select is((select count(*)::int from public.get_member_feedback((select guild from t)) f where f.page = 'profile'),1,'feedback from the Profile page is accepted');
 select ok(not (select to_jsonb(f) ? 'user_id' from public.get_member_feedback((select guild from t)) f limit 1),'officer response omits account ID');
 reset role;
 select is((select count(*)::int from public.raid_answer_write_guard),0,'private write capability never remains after requests');

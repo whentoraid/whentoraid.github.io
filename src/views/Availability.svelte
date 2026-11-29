@@ -13,7 +13,7 @@
   import Modal from '../components/Modal.svelte'
   import { getRaid } from '../lib/raids.js'
   import { app } from '../lib/app.svelte.js'
-  import { checkinsClosed, deadlineUtc, formatDeadline } from '../lib/checkins.js'
+  import { checkinsClosed, deadlineUtc, firstOpenWeek, formatDeadline } from '../lib/checkins.js'
   import { displayZone } from '../lib/display.svelte.js'
   import { own } from '../lib/ids.js'
   import { stableJson } from '../lib/remote/rows.js'
@@ -29,7 +29,7 @@
   import { weekStatus } from '../lib/raid-status.js'
   import { untrack } from 'svelte'
   import { slotWindow } from '../lib/grid.js'
-  import { addDays, daysBetween, formatMonthDay, formatWeekRange, mondayOf } from '../lib/time.js'
+  import { addDays, daysBetween, formatMonthDay, formatWeekRange, mondayOf, todayIso } from '../lib/time.js'
   import {
     charactersOf,
     getCheckin,
@@ -92,8 +92,18 @@
     const timer = setInterval(() => (now = Date.now()), CLOCK_TICK_MS)
     return () => clearInterval(timer)
   })
-  /** Online players cannot change a week after its check-in deadline; officers still can. */
+  /** Players can change this week and last week; older weeks are locked to them. Officers can change any. */
   const closed = $derived(!canManage() && checkinsClosed(app.data, weekIso, now))
+  const thisWeek = $derived(mondayOf(todayIso(app.data.guild.timezone, now)))
+  /** A locked week is no place to paint: take the player to this week instead. */
+  function goToThisWeek() {
+    app.data = { ...app.data, currentWeek: thisWeek }
+  }
+  function lockedWeekTapped() {
+    if (!closed) return
+    showToast(`The week of ${formatMonthDay(weekIso)} is locked. Here is this week instead.`)
+    goToThisWeek()
+  }
   const deadline = $derived(deadlineUtc(app.data, weekIso))
   const deadlineAhead = $derived(deadline !== null && now < deadline)
 
@@ -152,7 +162,7 @@
   )
 
   function paint(interval, available) {
-    if (closed) return
+    if (closed) return lockedWeekTapped()
     if (awayWindows.some((away) => away.start < interval.end && interval.start < away.end)) {
       showToast('You are marked away that day. Remove the away dates first.')
       return
@@ -164,7 +174,7 @@
   let awayTo = $state('')
   const absences = $derived(upcomingAbsences(app.data, memberId, now))
 
-  /** A player cannot change a week whose check-ins have closed; officers can. */
+  /** A player cannot change a week before last week; officers can. */
   function closedWeekIn(fromIso, toIso) {
     if (canManage()) return null
     for (let week = mondayOf(fromIso); week <= toIso; week = addDays(week, 7)) {
@@ -176,9 +186,7 @@
   function changeAbsence(fromIso, toIso, away) {
     const closedWeek = closedWeekIn(fromIso, toIso)
     if (closedWeek) {
-      showToast(
-        `Check-ins for the week of ${formatMonthDay(closedWeek)} have closed. Ask an officer to change it.`,
-      )
+      showToast(`The week of ${formatMonthDay(closedWeek)} is locked. Ask an officer to change it.`)
       return false
     }
     const previous = app.data
@@ -249,7 +257,7 @@
 >
   {#snippet action()}<span class="badge checkin-badge" class:success={checkin.checkedIn}
       ><Icon name={checkin.checkedIn ? 'check' : 'clock'} size={15} />
-      {closed ? 'Check-ins closed' : checkin.checkedIn ? 'Checked in this week' : 'Check-in needed'}</span
+      {closed ? 'Week locked' : checkin.checkedIn ? 'Checked in this week' : 'Check-in needed'}</span
     >{/snippet}
 </PageTitle>
 
@@ -325,12 +333,15 @@
 
 {#if closed}
   <p class="note warning" role="status">
-    Check-ins for this week closed at the deadline. Ask an officer if your times or characters need to change.
+    The week of {formatMonthDay(weekIso)} is locked. You can change this week and last week (from {formatMonthDay(
+      firstOpenWeek(app.data, now),
+    )}).
+    <button class="primary" onclick={goToThisWeek}>Go to this week</button>
   </p>
 {:else if deadlineAhead}
   <p class="note checkin-deadline">
     Answer by <strong>{formatDeadline(deadline, displayZone(app.data.guild))}</strong>.
-    {canManage() ? '' : 'After that, ask an officer to change your times.'}
+    {canManage() ? '' : 'You can still change your times after that.'}
   </p>
 {/if}
 
@@ -340,7 +351,13 @@
     id="availability-panel-times"
     role="region"
     aria-label="This week’s available times"
-    inert={closed}
+    aria-disabled={closed || undefined}
+    onpointerdowncapture={(event) => {
+      if (!closed) return
+      event.preventDefault()
+      event.stopPropagation()
+      lockedWeekTapped()
+    }}
   >
     <div class="availability-heading">
       <div>
