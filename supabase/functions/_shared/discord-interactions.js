@@ -11,6 +11,7 @@
 
 import { parseRaidCommand, raidCommandReply } from './discord-commands.js'
 import { interactionJoinArgs } from './discord-join.js'
+import { loginFirstText } from './discord-login.js'
 import {
   characterForm,
   characterListReply,
@@ -201,7 +202,7 @@ export function parseSpecChange(interaction, applicationId) {
 }
 
 const OUTCOME_MESSAGES = {
-  'not-member': 'Your Discord account is not a member of this guild in WhenToRaid.',
+  'not-member': loginFirstText('press **Confirm**'),
   'not-rostered': 'You are not on this published roster. Confirm to offer yourself as a backup.',
   stale: 'This roster just changed. Use the updated post, or open the roster in WhenToRaid.',
   duplicate: 'That press was already recorded.',
@@ -231,7 +232,7 @@ function charactersLink(appUrl, guildId) {
   return `${base.origin}${base.pathname}${guildId ? `?guild=${guildId}` : ''}#/characters`
 }
 
-function onboardingReply(content, appUrl, guildId) {
+function onboardingReply(content, appUrl, guildId, label = 'Set up characters') {
   const url = charactersLink(appUrl, guildId)
   return {
     content,
@@ -239,11 +240,24 @@ function onboardingReply(content, appUrl, guildId) {
       ? [
           {
             type: ACTION_ROW,
-            components: [{ type: BUTTON, style: STYLE_LINK, label: 'Set up characters', url }],
+            components: [{ type: BUTTON, style: STYLE_LINK, label, url }],
           },
         ]
       : [],
   }
+}
+
+/** The roster-post button a response came from. */
+const ROSTER_BUTTONS = { confirmed: 'Confirm', tentative: 'Tentative', unavailable: 'Can’t attend' }
+
+/** The login explanation with a link straight to WhenToRaid; `button` is the one to press again. */
+function loginFirstReply(button, result, appUrl) {
+  return onboardingReply(
+    loginFirstText(`press **${button}**`, result.guildName),
+    appUrl,
+    result.guildId,
+    'Log in to WhenToRaid',
+  )
 }
 
 export function rosterReply(result, args = {}, appUrl) {
@@ -277,11 +291,7 @@ export function rosterReply(result, args = {}, appUrl) {
       result.guildId,
     )
   if (result?.outcome === 'not-member')
-    return onboardingReply(
-      'Sign in to WhenToRaid with this Discord account, then return and press Confirm again. If your guild is missing, ask an officer for an invite.',
-      appUrl,
-      result.guildId,
-    )
+    return loginFirstReply(ROSTER_BUTTONS[args.p_status] ?? 'Confirm', result, appUrl)
   if (result?.outcome === 'bad-character')
     return {
       content: 'That character is no longer available. Press Confirm again to choose another.',
@@ -299,6 +309,9 @@ const SIGNUP_OUTCOMES = {
   'not-signed': 'Sign up first, then change your spec.',
   'bad-spec': "That character can't play that spec. Choose another.",
 }
+
+/** The button a sign-up status came from, so the login reply names the one to press again. */
+const SIGNUP_BUTTONS = { signed: 'Sign up', late: 'Late', tentative: 'Tentative', absent: 'Absent' }
 
 const BENCH_ROLES = { Tank: 'tank', Healer: 'healer', DPS: 'DPS' }
 
@@ -375,14 +388,8 @@ export function signupReply(result, args = {}, appUrl) {
       ],
     }
   }
-  if (result?.outcome === 'not-member') {
-    const guild = result.guildName ? ` in ${result.guildName}` : ''
-    return onboardingReply(
-      `Your Discord account isn't a member${guild} on WhenToRaid yet. Sign in with this Discord account; if the guild is missing, ask an officer for an invite.`,
-      appUrl,
-      result.guildId,
-    )
-  }
+  if (result?.outcome === 'not-member')
+    return loginFirstReply(SIGNUP_BUTTONS[args.p_status] ?? 'Sign up', result, appUrl)
   if (result?.outcome === 'no-characters') {
     // Set the character up right here; the website stays available as a link.
     if (args.p_delivery_id && args.p_message_id && args.p_status)

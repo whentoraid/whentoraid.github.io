@@ -153,6 +153,26 @@ describe('signed Discord responses', () => {
         .components[0].url,
     ).toBe('https://whentoraid.example/app/#/characters')
   })
+  it('tells someone who never logged in to log in first, with a link and the button to press again', () => {
+    const roster = rosterReply(
+      { outcome: 'not-member', guildId: JOB },
+      { p_status: 'tentative' },
+      'https://whentoraid.example/app/',
+    )
+    expect(roster.content).toMatch(/^🔒 \*\*Log in to WhenToRaid first\. Nothing was saved\.\*\*/)
+    expect(roster.content).toContain('press **Tentative** again')
+    expect(roster.components[0].components[0]).toMatchObject({
+      label: 'Log in to WhenToRaid',
+      url: `https://whentoraid.example/app/?guild=${JOB}#/characters`,
+    })
+    const signup = signupReply(
+      { outcome: 'not-member', guildName: 'Guild' },
+      { p_status: 'late' },
+      'https://whentoraid.example/app/',
+    )
+    expect(signup.content).toContain('press **Late** again')
+    expect(signup.components[0].components[0].label).toBe('Log in to WhenToRaid')
+  })
   it('binds a private standby character choice to the signed post', () => {
     const args = { p_delivery_id: JOB, p_message_id: MESSAGE, p_version: 2 }
     const message = rosterReply(

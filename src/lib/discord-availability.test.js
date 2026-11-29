@@ -155,7 +155,7 @@ describe('/raid availability', () => {
     expect(availabilityReply(schedule({ weekAnswered: true })).content).toMatch(
       /already answered the week of 2026-10-19/,
     )
-    expect(availabilityReply({ outcome: 'not-member' }).content).toMatch(/not linked/)
+    expect(availabilityReply({ outcome: 'not-member' }).content).toMatch(/Log in to WhenToRaid first/)
     expect(availabilityReply(schedule({ guildName: '**Loud**' })).content).toContain('\\*\\*Loud\\*\\*')
   })
 

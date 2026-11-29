@@ -2,6 +2,7 @@
 import { escapeDiscord } from './raid-service-core.js'
 import { signupReadiness, readinessText, roleNeeds } from './raid-readiness.js'
 import { rosterPages } from './discord-roster.js'
+import { loginFirstText } from './discord-login.js'
 
 const SNOWFLAKE = /^\d{17,20}$/
 const PAGE_SIZE = 5
@@ -243,8 +244,7 @@ export function raidCommandReply(command, data, appUrl) {
       ].join('\n'),
     )
   const errors = {
-    'not-member':
-      'Your Discord account is not linked to a WhenToRaid guild in this server. Ask an officer for an invite link.',
+    'not-member': loginFirstText('run this command'),
     ambiguous:
       'You belong to several guilds in this server. Run /raid in your guild’s connected bot channel. If they share a channel, ask an officer to give each guild its own channel.',
   }

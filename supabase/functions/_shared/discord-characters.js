@@ -6,6 +6,7 @@
  * raid-interactions handler makes the calls.
  */
 import { escapeDiscord } from './raid-service-core.js'
+import { loginFirstText } from './discord-login.js'
 
 const UUID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'
 /** `me` from /raid characters, or the sign-up press being finished: `<delivery id>:<post id>:<status>`. */
@@ -278,8 +279,7 @@ export function characterForm({ context, classIndex, specIndex, choice }, realm)
 
 /** Worded as the other /raid replies. */
 export const LOOKUP_OUTCOMES = {
-  'not-member':
-    'Your Discord account is not linked to a WhenToRaid guild in this server. Ask an officer for an invite link.',
+  'not-member': loginFirstText('try'),
   ambiguous:
     'You belong to several guilds in this server. Run /raid in your guild’s connected bot channel. If they share a channel, ask an officer to give each guild its own channel.',
 }
