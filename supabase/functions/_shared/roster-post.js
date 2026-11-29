@@ -10,6 +10,7 @@ import { SIGNUP_ROLES } from './signup-lineup.js'
 import { roleNeeds } from './raid-readiness.js'
 import { listFields, columnFields, fieldPages } from './discord-lists.js'
 import { safeVoiceLink } from './raid-briefing.js'
+import { playerName } from './discord-roster.js'
 
 /** Discord accepts at most 100 user mentions, and 2000 characters, per message. */
 const MAX_MENTIONS = 100
@@ -30,9 +31,18 @@ function statusOf(payload) {
   return payload.withdrawn ? 'withdrawn' : 'published'
 }
 
-/** Players grouped by role in published order, numbered down the card. */
+/** Answers that put a picked player on the card's roster; anyone else picked is still only possible. */
+const ON_ROSTER = new Set(['confirmed', 'tentative'])
+
+/**
+ * Picked players grouped by role in published order, numbered down the card. Only players who
+ * answered Confirm or Tentative are rostered; the officers' pick alone makes a player `possible`.
+ */
 function lineup(payload) {
-  const team = payload.team ?? []
+  const picked = payload.team ?? []
+  const team = picked.filter((entry) => ON_ROSTER.has(entry.response))
+  const possible = picked.filter((entry) => !entry.response)
+  const unavailable = picked.filter((entry) => entry.response === 'unavailable')
   let count = 0
   const numbered = (entry) => ({ ...entry, number: ++count })
   const budgetRoles = SIGNUP_ROLES.map((role, i) => ({
@@ -42,7 +52,7 @@ function lineup(payload) {
   }))
   const roles = displayRoles(budgetRoles).map((group) => ({ ...group, members: group.members.map(numbered) }))
   const other = team.filter((entry) => !SIGNUP_ROLES.includes(entry.role)).map(numbered)
-  return { roles, budgetRoles, other, total: count }
+  return { roles, budgetRoles, other, total: count, possible, unavailable }
 }
 
 /** M15: the officer's raid-day logistics, one short line each; nothing when the guild set none. */
@@ -66,7 +76,7 @@ export function briefingLines(briefing, start) {
   return lines.length ? ['', ...lines] : []
 }
 
-function describe(payload, { budgetRoles, total }) {
+function describe(payload, { budgetRoles, total, possible }) {
   const seconds = Math.floor(payload.start / 1000)
   const counts = budgetRoles.map(
     ({ role, target, members }) =>
@@ -84,11 +94,46 @@ function describe(payload, { budgetRoles, total }) {
     damageSummary(budgetRoles),
     '',
     needed ? `**Still needed:** ${needed}` : 'All role targets filled.',
+    ...(possible.length
+      ? [
+          '',
+          `🕓 **${possible.length}** possible ${possible.length === 1 ? 'raider has' : 'raiders have'} not answered yet. Press **Confirm** or **Tentative** to take your place.`,
+        ]
+      : []),
   ].join('\n')
 }
 
+const ROLE_LABELS = { Tank: 'Tank', Healer: 'Healer', DPS: 'DPS' }
+
+/** Picked players waiting to answer, then those who can't come; always at the bottom of the card. */
+function answerFields({ possible, unavailable }, specEmojis) {
+  const fields = []
+  if (possible.length)
+    fields.push(
+      ...listFields(
+        `🕓 Possible raiders (${possible.length})`,
+        possible.map((entry, index) => {
+          const line = entryLine({ ...entry, number: index + 1 }, { specEmojis, showSpec: false })
+          const role = ROLE_LABELS[entry.role]
+          return role ? `${line} · ${role}` : line
+        }),
+        { joiner: '\n' },
+      ),
+    )
+  if (unavailable.length)
+    fields.push(
+      ...listFields(
+        `❌ Can’t attend (${unavailable.length})`,
+        unavailable.map((entry) => playerName(entry)),
+        { joiner: ', ' },
+      ),
+    )
+  return fields
+}
+
 function rosterFields({ roles, other }, standby, specEmojis) {
-  const rosterLine = (entry) => entryLine(entry, { specEmojis, showSpec: false })
+  const rosterLine = (entry) =>
+    `${entryLine(entry, { specEmojis, showSpec: false })}${entry.response === 'tentative' ? ' · tentative' : ''}`
   const standbyGroups = displayRoles(
     SIGNUP_ROLES.map((role) => ({
       role,
@@ -154,7 +199,10 @@ export function rosterMessages(payload, mentionIds = [], { specEmojis = {} } = {
   }
   if (status !== 'published') return [{ content: '', embeds: [{ ...embed, description: CLOSED[status] }] }]
   const groups = lineup(payload)
-  const fields = rosterFields(groups, payload.standby ?? [], specEmojis)
+  const fields = [
+    ...rosterFields(groups, payload.standby ?? [], specEmojis),
+    ...answerFields(groups, specEmojis),
+  ]
   const pages = fieldPages(fields)
   return pages.map((fields, index) => ({
     content: index ? '' : pingLine(mentionIds),

@@ -306,7 +306,7 @@ describe('character setup in Discord', () => {
 
   it('explains when the player has no guild here', async () => {
     const { followup } = await run(command(), { discord_characters: { outcome: 'not-member' } })
-    expect(followup.mock.calls[0][1].content).toMatch(/not linked to a WhenToRaid guild/)
+    expect(followup.mock.calls[0][1].content).toMatch(/Log in to WhenToRaid first/)
   })
 
   it('chooses a main and shows the updated list', async () => {

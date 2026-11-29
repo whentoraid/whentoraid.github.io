@@ -11,7 +11,15 @@ const roster = (overrides = {}) => ({
   cancelled: false,
   withdrawn: false,
   team: [
-    { name: 'Skoogerino', player: 'Skooger', class: 'Rogue', spec: 'Combat', role: 'DPS', discordId: ID(1) },
+    {
+      name: 'Skoogerino',
+      player: 'Skooger',
+      class: 'Rogue',
+      spec: 'Combat',
+      role: 'DPS',
+      discordId: ID(1),
+      response: 'confirmed',
+    },
     {
       name: 'Tankus',
       player: 'Tankus',
@@ -19,6 +27,7 @@ const roster = (overrides = {}) => ({
       spec: 'Protection',
       role: 'Tank',
       discordId: ID(2),
+      response: 'confirmed',
     },
   ],
   ...overrides,
@@ -116,10 +125,48 @@ describe('roster card', () => {
       guildName: 'Guild',
       raidName: 'Raid',
       start: START,
-      team: [{ name: 'Old', role: 'DPS' }],
+      team: [{ name: 'Old', role: 'DPS', response: 'confirmed' }],
     })
     expect(message.embeds[0].fields.find((field) => field.name.startsWith('❔ DPS')).value).toBe(
       '`1` ▫️ **Old**',
+    )
+  })
+
+  it('rosters only players who confirmed or are tentative; the rest of the pick waits at the bottom', () => {
+    const [message] = rosterMessages(
+      roster({
+        team: [
+          { name: 'Kiwi', class: 'Priest', spec: 'Holy', role: 'Healer', response: 'confirmed' },
+          { name: 'Shole', class: 'Mage', spec: 'Fire', role: 'DPS', response: 'tentative' },
+          { name: 'Roast', class: 'Warrior', spec: 'Protection', role: 'Tank' },
+          { name: 'Beef', class: 'Rogue', spec: 'Combat', role: 'DPS', response: null },
+          { name: 'Gone', class: 'Druid', spec: 'Balance', role: 'DPS', response: 'unavailable' },
+        ],
+      }),
+    )
+    const [embed] = message.embeds
+    const fields = Object.fromEntries(embed.fields.map((field) => [field.name, field.value]))
+    expect(embed.description).toContain('**2** rostered')
+    expect(embed.description).toContain('**Still needed:** 1 tank, 1 healer, 6 DPS')
+    expect(embed.description).toContain('🕓 **2** possible raiders have not answered yet.')
+    expect(fields['🛡️ Tanks (0/1)']).toBe('None')
+    expect(fields['💚 Healers (1/2)']).toContain('**Kiwi**')
+    expect(fields['🏹 Ranged DPS (1)']).toBe('`2` 🩵 **Shole** · tentative')
+    expect(fields['🕓 Possible raiders (2)']).toBe('`1` 🟫 **Roast** · Tank\n`2` 🟨 **Beef** · DPS')
+    expect(fields['❌ Can’t attend (1)']).toBe('Gone')
+    const names = embed.fields.map((field) => field.name)
+    expect(names.slice(-2)).toEqual(['🕓 Possible raiders (2)', '❌ Can’t attend (1)'])
+  })
+
+  it('shows a freshly published pick as possible raiders only', () => {
+    const [message] = rosterMessages(
+      roster({ team: [{ name: 'Fresh', class: 'Mage', spec: 'Frost', role: 'DPS', response: null }] }),
+    )
+    const [embed] = message.embeds
+    expect(embed.description).toContain('**0** rostered')
+    expect(embed.description).toContain('🕓 **1** possible raider has not answered yet.')
+    expect(embed.fields.find((field) => field.name === '🕓 Possible raiders (1)').value).toContain(
+      '**Fresh**',
     )
   })
 
@@ -128,8 +175,8 @@ describe('roster card', () => {
     const messages = rosterMessages(
       roster({
         team: [
-          { name: 'Skuggerino', class: 'Priest', spec: 'Shadow', role: 'DPS' },
-          { name: 'Second', class: 'Priest', spec: 'Shadow', role: 'DPS' },
+          { name: 'Skuggerino', class: 'Priest', spec: 'Shadow', role: 'DPS', response: 'confirmed' },
+          { name: 'Second', class: 'Priest', spec: 'Shadow', role: 'DPS', response: 'confirmed' },
         ],
       }),
       [],

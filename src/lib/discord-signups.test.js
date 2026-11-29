@@ -414,7 +414,7 @@ describe('sign-up presses', () => {
       signupReply({ outcome: 'saved', status: 'signed', raidName: 'Raid', afterDeadline: true }).content,
     ).toMatch(/deadline/)
     expect(signupReply({ outcome: 'not-member', guildName: 'Distracted Minds' }).content).toMatch(
-      /Distracted Minds.*invite/,
+      /Log in to WhenToRaid first[\s\S]*for Distracted Minds[\s\S]*press \*\*Sign up\*\* again/,
     )
     expect(signupReply({ outcome: 'no-characters' }).content).toMatch(/Add a character/)
     expect(signupReply({ outcome: 'closed' }).content).toMatch(/closed/)
