@@ -19,6 +19,8 @@ async function loadRaids(page) {
       start,
       end: start + 3 * 3600000,
       publishedAt: 1000,
+      raidName: state.settings.raids[0].name,
+      targets: state.settings.raids[0].targets,
       team: [{ memberId: 'm0', characterId: 'c0a', role: 'Tank' }],
     },
   }

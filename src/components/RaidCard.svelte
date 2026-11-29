@@ -83,6 +83,11 @@
 </article>
 
 <style>
+  /* Long unbroken names (characters, raids) wrap instead of widening the page on phones. */
+  .raid-information {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .raid-card {
     padding: 24px 0;
     border-bottom: 1px solid var(--line);
