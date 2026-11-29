@@ -17,6 +17,11 @@ export function listFields(name, items, { inline = false, joiner = '\n' } = {}) 
 const BLANK = '​'
 const ROW_BREAK = { name: BLANK, value: BLANK, inline: false }
 
+/** A blank full-width field: visible breathing room between sections of a card. */
+export function spacerField() {
+  return { ...ROW_BREAK }
+}
+
 /**
  * Lists two to a row (Tanks | Healers, Melee | Ranged). Discord gives a pair of inline fields half the
  * width each; a blank full-width field ends the row. Continuations stay under their own column, and an
