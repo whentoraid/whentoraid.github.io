@@ -1,5 +1,3 @@
-import { templateFor } from './availability-template.js'
-import { own } from './ids.js'
 import { getCheckin } from './model.js'
 import { escapeDiscord } from './roster-export.js'
 import { addDays, formatMonthDay, mondayOf, todayIso, zonedTimeToUtc } from './time.js'
@@ -29,31 +27,19 @@ export function formatDeadline(deadline, zone) {
   })
 }
 
+/** The earliest week a player can still change: last week's Monday, in the guild's time zone. */
+export function firstOpenWeek(state, now = Date.now()) {
+  return addDays(mondayOf(todayIso(state.guild.timezone, now)), -7)
+}
+
 /**
- * Whether the week's check-ins have closed (its deadline has passed). Online, only officers change
- * a closed week's check-ins; the database enforces this too (enforce_checkin_deadline).
+ * Whether a week is locked to players: anything before last week. This week and last week stay
+ * open whatever the deadline says; the deadline only times reminders and marks late sign-ups.
+ * Online, only officers change a locked week; the database enforces this too
+ * (enforce_checkin_deadline, first_open_week).
  */
 export function checkinsClosed(state, weekIso, now = Date.now()) {
-  const deadline = deadlineUtc(state, weekIso)
-  return deadline !== null && now >= deadline
-}
-
-/** A schedule as text with sorted keys, so copies read back from the database compare equal. */
-function scheduleKey(schedule) {
-  return schedule ? JSON.stringify(schedule, Object.keys(schedule).sort()) : null
-}
-
-/**
- * Whether going from `before` to `after` changes the times a usual schedule fills in for this
- * week after its check-ins closed (the week has no saved check-in of the member's own).
- * Mirrors enforce_template_deadline in the database.
- */
-export function changesClosedWeek(before, after, memberId, now = Date.now()) {
-  const thisWeek = mondayOf(todayIso(before.guild.timezone, now))
-  if (!checkinsClosed(before, thisWeek, now)) return false
-  if (own(before.weeks[thisWeek]?.checkins, memberId)) return false
-  const covering = (state) => templateFor(own(state.templates, memberId), thisWeek)
-  return scheduleKey(covering(before)) !== scheduleKey(covering(after))
+  return weekIso < firstOpenWeek(state, now)
 }
 
 /** A Discord mention when the member's ID is known; otherwise their name as plain text. */

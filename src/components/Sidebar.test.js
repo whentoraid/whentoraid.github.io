@@ -10,21 +10,16 @@ vi.mock('../lib/remote/sync.svelte.js', () => ({
   remote: { guildId: 'test', status: 'saved' },
 }))
 
-test('a player sees the three member destinations and no guild tools', () => {
+test('a player sees the three member destinations and only the read-only Guild members tool', () => {
   app.data = createSeedState()
   render(Sidebar)
   const mine = screen.getByRole('navigation', { name: 'Member navigation' })
   for (const label of ['Raids', 'Schedule', 'Profile']) {
     expect(within(mine).getByRole('button', { name: label })).toBeTruthy()
   }
-  expect(screen.queryByRole('navigation', { name: 'Guild tools' })).toBeNull()
-  for (const label of [
-    'Officer dashboard',
-    'Raid planner',
-    'Guild rosters',
-    'Guild members',
-    'Guild settings',
-  ]) {
+  const tools = screen.getByRole('navigation', { name: 'Guild tools' })
+  expect(within(tools).getByRole('button', { name: 'Guild members' })).toBeTruthy()
+  for (const label of ['Officer dashboard', 'Raid planner', 'Guild rosters', 'Guild settings']) {
     expect(screen.queryByRole('button', { name: label })).toBeNull()
   }
 })

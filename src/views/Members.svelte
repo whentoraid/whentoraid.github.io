@@ -1,6 +1,7 @@
 <script>
   import InvitePanel from '../components/InvitePanel.svelte'
   import MemberDialog from '../components/MemberDialog.svelte'
+  import MemberProfileDialog from '../components/MemberProfileDialog.svelte'
   import PageTitle from '../components/PageTitle.svelte'
   import Icon from '../components/Icon.svelte'
   import { app } from '../lib/app.svelte.js'
@@ -16,6 +17,8 @@
 
   /** null: closed. { memberId: null }: adding. { memberId }: editing. */
   let editing = $state(null)
+  /** The player whose read-only profile is open, or null. */
+  let viewing = $state(null)
   let search = $state('')
   let searchInput
   let roleFilter = $state('')
@@ -164,7 +167,11 @@
           {@const isMe = member.id === app.data.currentMemberId}
           <tr>
             <th scope="row">
-              {member.name}
+              <button
+                class="link member-name"
+                onclick={() => (viewing = member.id)}
+                aria-label="View {member.name}’s profile">{member.name}</button
+              >
               {#if isMe}<span class="badge">YOU</span>{/if}
               {#if remote.guildId && member.officer}<span class="badge">OFFICER</span>{/if}
               <small>{member.discordId ? 'Discord ID saved' : 'No Discord ID'}</small>
@@ -220,8 +227,10 @@
       ? ' As an officer you can act as anyone to fill in their availability.'
       : ' Each player fills in their own availability and characters.'}
   {:else}
-    Officers manage the player list. You can edit your own availability and characters.
+    Select a player to see their characters and recent raids. Officers manage the player list; you can edit
+    your own availability and characters.
   {/if}
 </p>
 
+<MemberProfileDialog open={viewing !== null} memberId={viewing} onclose={() => (viewing = null)} />
 <MemberDialog open={editing !== null} member={editingMember} onclose={() => (editing = null)} />

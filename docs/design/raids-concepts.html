@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Raids — three design directions</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #111416;
+        --panel: #1b2024;
+        --surface: #242b30;
+        --line: #374046;
+        --text: #f2f0e9;
+        --muted: #adb7bb;
+        --gold: #e0bc7e;
+        --green: #90c5a3;
+        --red: #f1a193;
+        --blue: #98bddc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        min-height: 44px;
+        padding: 9px 14px;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button:hover {
+        background: #303a40;
+        border-color: #72818a;
+      }
+      :where(button, select, input, a, summary):focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 4px;
+      }
+      .primary {
+        background: var(--gold);
+        color: #211b10;
+        border-color: var(--gold);
+        font-weight: 700;
+      }
+      .primary:hover {
+        background: #edd1a1;
+      }
+      .quiet {
+        background: transparent;
+      }
+      .small {
+        font-size: 13px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .gold {
+        color: var(--gold);
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font:
+          38px/1.15 Georgia,
+          serif;
+      }
+      h2 {
+        font-size: 20px;
+        line-height: 1.3;
+      }
+      h3 {
+        font-size: 17px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+      }
+      .preview {
+        background: #20262a;
+        border-bottom: 1px solid #465058;
+        padding: 15px 28px;
+      }
+      .preview-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .preview-title {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .preview-title strong {
+        font-size: 15px;
+      }
+      .preview-title span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .variants {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .variants button {
+        font-size: 13px;
+      }
+      .variants button[aria-pressed='true'] {
+        background: var(--gold);
+        color: #211b10;
+        border-color: var(--gold);
+        font-weight: 700;
+      }
+      .preview-bottom {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 12px;
+      }
+      #description {
+        max-width: 700px;
+        color: #c9d1d5;
+        font-size: 13px;
+      }
+      .scenario-tools {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .scenario-tools label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .scenario-tools select {
+        width: 207px;
+        font-size: 12px;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        min-height: calc(100vh - 150px);
+      }
+      .sidebar {
+        border-right: 1px solid var(--line);
+        padding: 32px 19px;
+        display: flex;
+        flex-direction: column;
+        background: #171c1f;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font:
+          700 15px Georgia,
+          serif;
+        white-space: nowrap;
+      }
+      .crest {
+        color: var(--gold);
+        border: 1px solid #8e754a;
+        border-radius: 4px 4px 14px 14px;
+        font:
+          28px Georgia,
+          serif;
+        padding: 6px 9px;
+      }
+      .guild {
+        margin: 33px 0;
+        padding-bottom: 22px;
+        border-bottom: 1px solid var(--line);
+      }
+      .guild strong {
+        display: block;
+        font-size: 14px;
+      }
+      .sidebar nav {
+        display: grid;
+        gap: 7px;
+      }
+      .nav-item {
+        text-align: left;
+        background: transparent;
+        border-color: transparent;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+      }
+      .nav-item[aria-current='page'] {
+        background: #302c24;
+        color: var(--gold);
+        border-color: #685637;
+        box-shadow: inset 3px 0 var(--gold);
+      }
+      .nav-icon {
+        width: 18px;
+        text-align: center;
+        font-size: 20px;
+        line-height: 1;
+      }
+      .identity {
+        margin-top: auto;
+        padding-top: 48px;
+        display: flex;
+        gap: 11px;
+        align-items: center;
+        font-size: 13px;
+      }
+      .avatar {
+        border-radius: 50%;
+        width: 34px;
+        height: 34px;
+        background: #34413c;
+        display: grid;
+        place-items: center;
+        color: var(--green);
+      }
+      main {
+        padding: 28px clamp(24px, 4vw, 64px) 60px;
+        min-width: 0;
+      }
+      .topline {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 12px;
+        padding-bottom: 30px;
+      }
+      .page-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 28px;
+      }
+      .page-title h1 {
+        margin: 5px 0 9px;
+      }
+      .page-title p {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .attention {
+        padding: 13px 0 18px;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 25px;
+        font-size: 13px;
+      }
+      .attention strong {
+        color: var(--gold);
+        font-weight: 600;
+      }
+      .attention span {
+        color: var(--muted);
+      }
+      .attention button {
+        margin-left: auto;
+        font-size: 12px;
+      }
+      .group {
+        margin-bottom: 28px;
+      }
+      .group-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 12px;
+      }
+      .group-heading h2 {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      .group-heading span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .raid-list {
+        border-top: 1px solid var(--line);
+      }
+      .raid-row {
+        display: grid;
+        grid-template-columns: 66px minmax(155px, 1fr) minmax(240px, auto);
+        gap: 20px;
+        align-items: center;
+        padding: 22px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .date {
+        display: flex;
+        flex-direction: column;
+        color: var(--muted);
+        line-height: 1.3;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+      }
+      .date strong {
+        color: var(--text);
+        font-size: 29px;
+        font-weight: 500;
+        letter-spacing: -0.04em;
+        margin: 1px 0;
+      }
+      .raid-info .time {
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .raid-info .character {
+        margin-top: 6px;
+        color: #c9d1d5;
+        font-size: 12px;
+      }
+      .raid-meta {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 9px;
+        font-size: 12px;
+      }
+      .status {
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+        color: var(--muted);
+      }
+      .status::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        flex-shrink: 0;
+      }
+      .status.selected,
+      .status.needs {
+        color: var(--gold);
+      }
+      .status.confirmed {
+        color: var(--green);
+      }
+      .status.signed {
+        color: var(--blue);
+      }
+      .status.out,
+      .status.error {
+        color: var(--red);
+      }
+      .raid-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 7px;
+        max-width: 350px;
+      }
+      .raid-actions button {
+        font-size: 12px;
+        padding: 9px 12px;
+      }
+      .raid-actions .secondary-action {
+        flex-basis: 100%;
+        text-align: right;
+      }
+      .link-button {
+        background: transparent;
+        border-color: transparent;
+        color: var(--muted);
+      }
+      .hero-raid {
+        background: #25251f;
+        border: 1px solid #72603f;
+        border-radius: 10px;
+        padding: 26px;
+        margin-bottom: 30px;
+      }
+      .hero-kicker {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        color: var(--gold);
+        margin-bottom: 18px;
+      }
+      .hero-raid .raid-row {
+        grid-template-columns: 75px 1fr;
+        padding: 0;
+        border: 0;
+        gap: 20px;
+      }
+      .hero-raid h3 {
+        font:
+          29px Georgia,
+          serif;
+      }
+      .hero-raid .date strong {
+        font-size: 44px;
+      }
+      .hero-raid .raid-actions {
+        grid-column: 2;
+        justify-content: flex-start;
+        max-width: none;
+        margin-top: 3px;
+      }
+      .hero-raid .secondary-action {
+        flex-basis: auto;
+      }
+      .hero-raid .raid-actions button {
+        font-size: 14px;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 22px;
+      }
+      .board .group-heading {
+        display: block;
+      }
+      .board .group-heading span {
+        display: block;
+        margin-top: 3px;
+      }
+      .board .raid-list {
+        border-top: 2px solid #6f624c;
+      }
+      .board .raid-row {
+        grid-template-columns: 40px minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
+      }
+      .board .raid-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+        max-width: none;
+      }
+      .board .raid-actions .secondary-action {
+        text-align: left;
+        flex-basis: auto;
+      }
+      .board .date strong {
+        font-size: 23px;
+      }
+      .board h3 {
+        font-size: 16px;
+      }
+      .board .raid-actions button {
+        flex: 1;
+      }
+      .footer-line {
+        margin-top: 30px;
+        padding-top: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .state-panel {
+        padding: 48px 24px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+      }
+      .state-panel p {
+        margin: 10px 0 20px;
+        max-width: 520px;
+        color: var(--muted);
+      }
+      .state-panel.error {
+        border-color: #a36b63;
+      }
+      .skeleton {
+        height: 65px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        gap: 25px;
+      }
+      .skeleton::before,
+      .skeleton::after {
+        content: '';
+        display: block;
+        height: 12px;
+        background: #374046;
+        border-radius: 3px;
+        width: 60px;
+      }
+      .skeleton::after {
+        width: 55%;
+      }
+      .loading-status {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 16px;
+      }
+      dialog {
+        width: min(480px, calc(100% - 32px));
+        max-height: 85vh;
+        background: var(--panel);
+        color: var(--text);
+        border: 1px solid #657078;
+        border-radius: 12px;
+        padding: 26px;
+      }
+      dialog::backdrop {
+        background: #080b0dcc;
+      }
+      dialog header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 18px;
+      }
+      dialog p {
+        color: var(--muted);
+        margin: 10px 0 18px;
+      }
+      dialog label {
+        display: block;
+        margin: 15px 0;
+      }
+      dialog input {
+        width: 100%;
+        margin-top: 5px;
+      }
+      dialog ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      dialog li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .toast {
+        position: fixed;
+        bottom: 22px;
+        right: 22px;
+        max-width: calc(100vw - 44px);
+        padding: 14px 20px;
+        border: 1px solid #668573;
+        background: #21342a;
+        color: var(--text);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px #0005;
+        z-index: 10;
+      }
+      .toast:empty {
+        display: none;
+      }
+      @media (min-width: 1600px) {
+        main {
+          max-width: 1400px;
+          width: 100%;
+          margin: auto;
+        }
+      }
+      @media (max-width: 1100px) {
+        .preview-bottom {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .shell {
+          grid-template-columns: 180px minmax(0, 1fr);
+        }
+        main {
+          padding-inline: 28px;
+        }
+        .brand {
+          font-size: 12px;
+        }
+        .raid-row {
+          grid-template-columns: 55px minmax(0, 1fr);
+          gap: 16px;
+        }
+        .raid-actions {
+          grid-column: 2;
+          justify-content: flex-start;
+          max-width: none;
+        }
+        .raid-actions .secondary-action {
+          text-align: left;
+          flex-basis: auto;
+        }
+        .board {
+          gap: 16px;
+        }
+        .board .raid-row {
+          grid-template-columns: 1fr;
+        }
+        .board .date {
+          flex-direction: row;
+          align-items: center;
+          gap: 7px;
+        }
+        .board .raid-actions {
+          grid-column: 1;
+        }
+      }
+      @media (max-width: 760px) {
+        .preview {
+          padding: 16px;
+        }
+        .preview-title {
+          gap: 4px;
+        }
+        .preview-title span {
+          display: block;
+          width: 100%;
+        }
+        .preview-top {
+          gap: 13px;
+        }
+        .variants {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          width: 100%;
+          gap: 5px;
+        }
+        .variants button {
+          font-size: 12px;
+          padding-inline: 5px;
+        }
+        .scenario-tools {
+          width: 100%;
+          gap: 7px;
+          flex-wrap: wrap;
+        }
+        .scenario-tools select {
+          flex: 1;
+          width: 165px;
+          min-width: 0;
+        }
+        .scenario-tools button {
+          padding-inline: 10px;
+        }
+        .shell {
+          display: block;
+        }
+        .sidebar {
+          padding: 13px 16px;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .brand {
+          font-size: 14px;
+        }
+        .crest {
+          font-size: 20px;
+          padding: 3px 6px;
+          border-radius: 3px 3px 10px 10px;
+        }
+        .guild,
+        .identity {
+          display: none;
+        }
+        .sidebar nav {
+          position: fixed;
+          z-index: 9;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          background: #1b2024;
+          border-top: 1px solid #526069;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 6px;
+          padding: 6px 14px max(6px, env(safe-area-inset-bottom));
+        }
+        .nav-item {
+          justify-content: center;
+          min-height: 50px;
+          font-size: 12px;
+        }
+        main {
+          padding: 23px 20px 100px;
+        }
+        .topline {
+          display: none;
+        }
+        .page-title {
+          align-items: flex-start;
+          gap: 10px;
+          margin-bottom: 19px;
+        }
+        h1 {
+          font-size: 32px;
+        }
+        .page-title > button {
+          display: none;
+        }
+        .page-title p {
+          font-size: 12px;
+        }
+        .attention {
+          margin-bottom: 22px;
+          gap: 5px 12px;
+        }
+        .attention button {
+          margin-left: 0;
+        }
+        .raid-row {
+          grid-template-columns: 42px minmax(0, 1fr);
+          gap: 12px;
+          padding: 20px 0;
+        }
+        .raid-actions {
+          grid-column: 1 / -1;
+          justify-content: flex-start;
+          gap: 6px;
+        }
+        .raid-actions button {
+          flex: 1;
+          padding-inline: 9px;
+        }
+        .raid-actions .secondary-action {
+          flex-basis: 100%;
+          text-align: left;
+        }
+        .raid-actions .secondary-action button {
+          padding-left: 0;
+        }
+        .hero-raid {
+          padding: 20px;
+        }
+        .hero-raid .raid-row {
+          grid-template-columns: 40px minmax(0, 1fr);
+          gap: 13px;
+        }
+        .hero-raid h3 {
+          font-size: 24px;
+        }
+        .hero-raid .date strong {
+          font-size: 30px;
+        }
+        .hero-raid .raid-actions {
+          grid-column: 1 / -1;
+        }
+        .hero-raid .raid-actions button {
+          font-size: 12px;
+        }
+        .board {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+        .board .raid-row {
+          grid-template-columns: 42px minmax(0, 1fr);
+        }
+        .board .date {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 1px;
+        }
+        .board .raid-actions {
+          grid-column: 1 / -1;
+        }
+        .toast {
+          bottom: 83px;
+          left: 16px;
+          right: 16px;
+          max-width: none;
+          font-size: 13px;
+        }
+        .state-panel {
+          padding: 27px 20px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="preview" aria-label="Design comparison controls">
+      <div class="preview-top">
+        <div class="preview-title">
+          <strong>Raids / design directions</strong
+          ><span>Interactive concept · sample data · nothing saved</span>
+        </div>
+        <div class="variants" role="group" aria-label="Design direction">
+          <button data-view="a" aria-pressed="true">A · One list</button>
+          <button data-view="b" aria-pressed="false">B · Next raid</button>
+          <button data-view="c" aria-pressed="false">C · Week board</button>
+        </div>
+      </div>
+      <div class="preview-bottom">
+        <p id="description"></p>
+        <div class="scenario-tools">
+          <label for="scenario">Scenario</label>
+          <select id="scenario">
+            <option value="normal">Typical raid week</option>
+            <option value="first">No character yet</option>
+            <option value="empty">No announced raids</option>
+            <option value="loading">Loading</option>
+            <option value="error">Load failed</option>
+            <option value="partial">Some answers unavailable</option>
+            <option value="permission">Signed out</option>
+          </select>
+          <button class="quiet small" id="reset">Reset</button>
+        </div>
+      </div>
+    </header>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="crest">W</span><span>WHEN<span class="gold">TO</span>RAID</span>
+        </div>
+        <div class="guild">
+          <strong>The After Hours</strong><span class="muted small">WoW: Forever · 24 players</span>
+        </div>
+        <nav aria-label="Member navigation">
+          <button class="nav-item" aria-current="page" data-dialog="raids">
+            <span class="nav-icon" aria-hidden="true">◇</span>Raids
+          </button>
+          <button class="nav-item" data-dialog="schedule">
+            <span class="nav-icon" aria-hidden="true">▦</span>Schedule
+          </button>
+          <button class="nav-item" data-dialog="profile">
+            <span class="nav-icon" aria-hidden="true">♙</span>Profile
+          </button>
+        </nav>
+        <div class="identity">
+          <span class="avatar">A</span>
+          <div>Adam<br /><span class="muted small">Guild member</span></div>
+        </div>
+      </aside>
+      <main id="main">
+        <div class="topline">
+          <span>THE AFTER HOURS / YOUR RAID WEEK</span><span>Sample week · Nov 30 – Dec 20</span>
+        </div>
+        <div class="page-title">
+          <div>
+            <span class="eyebrow gold">YOUR RAID WEEK</span>
+            <h1>Raids</h1>
+            <p>Upcoming dates and your spot. All times in Pacific time.</p>
+          </div>
+          <button class="quiet small" data-dialog="schedule">Edit availability ↗</button>
+        </div>
+        <div id="content"></div>
+        <div class="footer-line">
+          <span>Times shown in America/Los Angeles · PST</span
+          ><button class="link-button small" data-dialog="schedule">Usual schedule &amp; away dates ↗</button>
+        </div>
+      </main>
+    </div>
+    <div id="notice" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <dialog id="detail" aria-labelledby="dialog-title">
+      <header>
+        <h2 id="dialog-title"></h2>
+        <button id="close-dialog" aria-label="Close dialog">×</button>
+      </header>
+      <div id="dialog-body"></div>
+    </dialog>
+    <script>
+      const descriptions = {
+        a: 'Recommended: one chronological list. Every raid has its status and next action in the same place.',
+        b: 'Give the nearest raid more space, then keep everything after it compact. Strongest focus on raid night.',
+        c: 'Group raids by week for a wider planning view. Columns become a single list on phones.',
+      }
+      const samples = [
+        {
+          id: 'mc',
+          name: 'Molten Core',
+          day: 'Tue',
+          date: '1',
+          week: 0,
+          time: '7:00–10:00 PM',
+          size: '40 players',
+          state: 'selected',
+        },
+        {
+          id: 'zg',
+          name: 'Zul’Gurub',
+          day: 'Thu',
+          date: '3',
+          week: 0,
+          time: '7:30–9:30 PM',
+          size: '20 players',
+          state: 'needs',
+        },
+        {
+          id: 'bwl',
+          name: 'Blackwing Lair',
+          day: 'Tue',
+          date: '8',
+          week: 1,
+          time: '7:00–10:00 PM',
+          size: '40 players',
+          state: 'signed',
+        },
+        {
+          id: 'aq',
+          name: 'Ruins of Ahn’Qiraj',
+          day: 'Sun',
+          date: '20',
+          week: 2,
+          time: '6:00–8:00 PM',
+          size: '20 players',
+          state: 'needs',
+        },
+      ]
+      const groups = [
+        ['This week', 'Nov 30 – Dec 6'],
+        ['Next week', 'Dec 7–13'],
+        ['Later', 'Dec 14–20'],
+      ]
+      const labels = {
+        selected: 'On roster · confirm your spot',
+        confirmed: 'Confirmed · you’re on the roster',
+        needs: 'Your answer needed',
+        signed: 'Signed up · awaiting roster',
+        tentative: 'Maybe · awaiting roster',
+        out: 'Not attending',
+        error: 'Your answer is unavailable',
+        guest: 'Sign in to see your status',
+      }
+      let raids = structuredClone(samples)
+      let view = 'a'
+      let scenario = 'normal'
+      let character = 'Stoneguard'
+      let toastTimer
+      let dialogOpener
+      const escape = (value) =>
+        String(value).replace(
+          /[&<>"']/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+        )
+      const button = (text, action, id, primary = false) =>
+        `<button data-action="${action}" data-id="${id}" ${primary ? 'class="primary"' : ''}>${text}</button>`
+      function displayedState(raid) {
+        if (scenario === 'permission') return 'guest'
+        if (scenario === 'partial' && raid.id === 'zg') return 'error'
+        if (scenario === 'first') return 'needs'
+        return raid.state
+      }
+      function actions(raid, state) {
+        if (state === 'guest') return button('Sign in', 'signin', raid.id)
+        if (state === 'error') return button('Retry', 'retry', raid.id)
+        if (scenario === 'first') return button('Add character', 'character', raid.id, true)
+        if (state === 'needs')
+          return (
+            button('I’m in', 'signed', raid.id, true) +
+            button('Maybe', 'tentative', raid.id) +
+            button('Can’t make it', 'out', raid.id)
+          )
+        if (state === 'selected')
+          return (
+            button('I’ll be there', 'confirmed', raid.id, true) +
+            button('Can’t make it', 'unavailable', raid.id) +
+            `<div class="secondary-action">${button('View roster ↗', 'roster', raid.id)}</div>`
+          )
+        if (state === 'confirmed')
+          return button('View roster ↗', 'roster', raid.id) + button('Change response', 'selected', raid.id)
+        if (state === 'unavailable') return button('Change response', 'selected', raid.id)
+        return button('Change answer', 'needs', raid.id)
+      }
+      function row(raid) {
+        const state = displayedState(raid)
+        const hasCharacter = scenario !== 'first' && state !== 'guest'
+        const status = state === 'unavailable' ? 'Officers notified · can’t make it' : labels[state]
+        return `<article class="raid-row" data-raid="${raid.id}" aria-label="${escape(raid.name)} · December ${raid.date}">
+          <div class="date" aria-hidden="true"><span>${raid.day}</span><strong>${raid.date}</strong><span>Dec</span></div>
+          <div class="raid-info"><h3>${escape(raid.name)}</h3><p class="time"><span class="sr-date">${raid.day}, Dec ${raid.date} · </span>${raid.time} PST</p><p class="character">${raid.size}${hasCharacter ? ` · ${escape(character)} · Tank` : ''}</p><div class="raid-meta"><span class="status ${state}">${status}</span></div></div>
+          <div class="raid-actions" role="group" aria-label="Actions for ${escape(raid.name)}">${actions(raid, state)}</div>
+        </article>`
+      }
+      function grouped(items) {
+        return groups
+          .map(([name, dates], index) => {
+            const inWeek = items.filter((raid) => raid.week === index)
+            return inWeek.length
+              ? `<section class="group" aria-label="${name}"><div class="group-heading"><h2>${name}</h2><span>${dates}</span></div><div class="raid-list">${inWeek.map(row).join('')}</div></section>`
+              : ''
+          })
+          .join('')
+      }
+      function render() {
+        document.querySelector('.identity').hidden = scenario === 'permission'
+        document.getElementById('description').textContent = descriptions[view]
+        document
+          .querySelectorAll('[data-view]')
+          .forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.view === view)))
+        const content = document.getElementById('content')
+        if (scenario === 'empty') {
+          content.innerHTML =
+            '<section class="state-panel"><span class="eyebrow gold">NOTHING ANNOUNCED YET</span><h2>No raids on the calendar</h2><p>Your guild’s announced raids will appear here. You can share your usual availability while officers plan the next one.</p><button class="primary" data-dialog="schedule">Set my availability</button></section>'
+          return
+        }
+        if (scenario === 'error') {
+          content.innerHTML =
+            '<section class="state-panel error" role="alert"><h2>We couldn’t load your raids</h2><p>Your saved answers haven’t changed. Try loading them again.</p><button class="primary" data-action="retry">Retry</button></section>'
+          return
+        }
+        if (scenario === 'loading') {
+          content.innerHTML =
+            '<div class="loading-status"><p role="status">Loading your raids…</p><button data-action="retry">Cancel</button></div><div aria-hidden="true" class="skeleton"></div><div aria-hidden="true" class="skeleton"></div><div aria-hidden="true" class="skeleton"></div>'
+          return
+        }
+        const needsAnswer = raids.filter((raid) => displayedState(raid) === 'needs').length
+        const needsConfirm = raids.filter((raid) => displayedState(raid) === 'selected').length
+        let attention = `<strong>${needsAnswer + needsConfirm ? `${needsAnswer + needsConfirm} raids need your reply` : 'You’re up to date'}</strong><span>${needsConfirm ? `${needsConfirm} roster spot to confirm · ` : ''}${needsAnswer ? `${needsAnswer} signups to answer` : 'Your upcoming raids are below'}</span>`
+        if (scenario === 'first')
+          attention =
+            '<strong>Add your raiding character</strong><span>Then answer the raids you want to join.</span><button class="primary" data-action="character">Add character</button>'
+        if (scenario === 'permission')
+          attention =
+            '<strong>Guild raid schedule</strong><span>Sign in to answer raids and view your assignments.</span>'
+        if (scenario === 'partial')
+          attention =
+            '<strong>One answer couldn’t be loaded</strong><span>Your other raids are available. Retry on the affected row.</span>'
+        let body
+        if (view === 'a') body = grouped(raids)
+        if (view === 'b')
+          body =
+            `<section class="hero-raid" aria-label="Your next raid"><div class="hero-kicker"><span class="eyebrow">YOUR NEXT RAID</span><span>Tuesday, December 1</span></div>${row(raids[0])}</section>` +
+            grouped(raids.slice(1))
+        if (view === 'c') body = `<div class="board">${grouped(raids)}</div>`
+        content.innerHTML = `<div class="attention">${attention}</div>${body}`
+      }
+      function notify(text) {
+        clearTimeout(toastTimer)
+        document.getElementById('notice').textContent = text
+        toastTimer = setTimeout(() => {
+          document.getElementById('notice').textContent = ''
+        }, 5000)
+      }
+      function openDialog(title, body) {
+        dialogOpener = document.activeElement
+        document.getElementById('dialog-title').textContent = title
+        document.getElementById('dialog-body').innerHTML = body
+        document.getElementById('detail').showModal()
+      }
+      function closeDialog() {
+        document.getElementById('detail').close()
+        if (dialogOpener?.isConnected) dialogOpener.focus()
+      }
+      function reset() {
+        raids = structuredClone(samples)
+        character = 'Stoneguard'
+        scenario = document.getElementById('scenario').value
+        document.getElementById('notice').textContent = ''
+        render()
+      }
+      document.getElementById('scenario').addEventListener('change', reset)
+      document.getElementById('reset').addEventListener('click', () => {
+        document.getElementById('scenario').value = 'normal'
+        reset()
+      })
+      document.getElementById('close-dialog').addEventListener('click', closeDialog)
+      document.addEventListener('click', (event) => {
+        const target = event.target.closest('button')
+        if (!target) return
+        if (target.dataset.view) {
+          clearTimeout(toastTimer)
+          document.getElementById('notice').textContent = ''
+          view = target.dataset.view
+          render()
+          return
+        }
+        if (target.dataset.dialog === 'raids') {
+          document.querySelector('h1').scrollIntoView()
+          return
+        }
+        if (target.dataset.dialog === 'schedule') {
+          openDialog(
+            'Your schedule',
+            '<p>Schedule stays a separate tab in all three directions. This sample shows the compact information you would find there.</p><ul><li><span>Usual availability</span><strong>Tue / Thu, 7–10 PM</strong></li><li><span>Away dates</span><strong>None set</strong></li></ul><p class="small">Design preview only. Your actual availability is unchanged.</p>',
+          )
+          return
+        }
+        if (target.dataset.dialog === 'profile') {
+          if (scenario === 'permission') {
+            openDialog(
+              'Sign in to view your profile',
+              '<p>This preview is disconnected. Choose Typical raid week to explore the signed-in design.</p>',
+            )
+            return
+          }
+          openDialog(
+            'Your profile',
+            `<p>Your characters, raid history and personal settings remain in Profile.</p><ul><li><span>${escape(character)}</span><strong>Protection · Tank</strong></li></ul><p class="small">Sample character · no account connection.</p>`,
+          )
+          return
+        }
+        const action = target.dataset.action
+        if (!action) return
+        const raid = raids.find((item) => item.id === target.dataset.id)
+        if (action === 'retry') {
+          scenario = 'normal'
+          document.getElementById('scenario').value = scenario
+          render()
+          document.querySelector('.raid-actions button')?.focus()
+          notify('Example raids loaded.')
+          return
+        }
+        if (action === 'signin') {
+          openDialog(
+            'Sign in to your guild',
+            '<p>In the app, this action opens account sign-in. This design preview is disconnected and does not collect credentials.</p><button class="primary" data-action="preview-member">Preview signed-in member</button>',
+          )
+          return
+        }
+        if (action === 'preview-member') {
+          closeDialog()
+          scenario = 'normal'
+          document.getElementById('scenario').value = scenario
+          render()
+          document.querySelector('.raid-actions button')?.focus()
+          return
+        }
+        if (action === 'character') {
+          openDialog(
+            'Add your character',
+            '<form id="character-form"><label>Character name<input name="character" value="Stoneguard" maxlength="40" required /></label><p>Sample specialization: Protection · Tank</p><button class="primary">Use sample character</button></form>',
+          )
+          return
+        }
+        if (action === 'roster') {
+          openDialog(
+            `${raid.name} · your roster spot`,
+            `<p>Tue, Dec ${raid.date} · ${raid.time} PST</p><ul><li><span>${escape(character)}</span><strong>Tank · Group 1</strong></li><li><span>Briar</span><strong>Healer · Group 1</strong></li><li><span>Ember</span><strong>DPS · Group 1</strong></li></ul><p class="small">Illustrative roster excerpt. No live guild data.</p>`,
+          )
+          return
+        }
+        if (!raid) return
+        raid.state = action
+        render()
+        document.querySelector(`[data-raid="${raid.id}"] .raid-actions button`)?.focus()
+        if (action === 'needs' || action === 'selected') return
+        notify(
+          action === 'confirmed'
+            ? 'Confirmed in preview. Your roster spot is ready.'
+            : action === 'unavailable'
+              ? 'Preview response: officers notified you can’t make it.'
+              : 'Preview answer saved. A signup does not guarantee a roster spot.',
+        )
+      })
+      document.addEventListener('submit', (event) => {
+        if (event.target.id !== 'character-form') return
+        event.preventDefault()
+        character = new FormData(event.target).get('character').trim() || 'Stoneguard'
+        closeDialog()
+        scenario = 'normal'
+        document.getElementById('scenario').value = scenario
+        raids.forEach((raid) => {
+          raid.state = 'needs'
+        })
+        render()
+        document.querySelector('.raid-actions button')?.focus()
+        notify('Sample character added. Choose a raid to answer.')
+      })
+      render()
+    </script>
+  </body>
+</html>

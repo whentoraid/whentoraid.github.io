@@ -1,5 +1,5 @@
 <script>
-  import { tick } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import { app } from '../lib/app.svelte.js'
   import { SPEC_ROLES } from '../lib/constants.js'
   import { displayZone } from '../lib/display.svelte.js'
@@ -19,6 +19,9 @@
     weekIso,
     now = Date.now(),
     excludeRaidIds = [],
+    raidId = null,
+    compact = false,
+    onstatus = () => {},
     onanswered = () => {},
     onanswerstate = () => {},
     heading = 'This week’s raids',
@@ -31,7 +34,8 @@
   ]
   const raids = $derived(
     announcedRaids(app.data, weekIso).filter(
-      (item) => item.start > now && !excludeRaidIds.includes(item.raid.id),
+      (item) =>
+        item.start > now && !excludeRaidIds.includes(item.raid.id) && (!raidId || item.raid.id === raidId),
     ),
   )
   const characters = $derived(charactersOf(app.data, memberId))
@@ -92,6 +96,19 @@
   const keyFor = (id) => `${scope}:${id}`
   $effect(() => {
     onanswerstate(raids.some((item) => Boolean(current(item))))
+  })
+  $effect(() => {
+    if (!compact || !raids.length) return
+    const row = current(raids[0])
+    const label =
+      online && loaded.scope !== scope
+        ? 'Loading answer'
+        : online && loaded.error
+          ? 'Answer unavailable'
+          : row?.status === 'late'
+            ? 'Signed up · arriving late'
+            : (ANSWERS.find((choice) => choice.status === row?.status)?.saved ?? 'Your answer needed')
+    untrack(() => onstatus(label))
   })
   function current(item) {
     if (online) return loaded.scope === scope ? loaded.rows.find((row) => row.raid_id === item.raid.id) : null
@@ -237,13 +254,20 @@
 {#if raids.length}
   <section
     class="quick-answers"
+    class:compact
     {id}
-    aria-label={heading === 'This week’s raids' ? 'Answer this week’s raids' : heading}
+    aria-label={compact
+      ? `Answer ${raids[0].raid.name}`
+      : heading === 'This week’s raids'
+        ? 'Answer this week’s raids'
+        : heading}
   >
-    <h2>{heading}</h2>
-    <p class="note">
-      These answers go straight to your officers. You don’t need to enter weekly times for the same raids.
-    </p>
+    {#if !compact}
+      <h2>{heading}</h2>
+      <p class="note">
+        These answers go straight to your officers. You don’t need to enter weekly times for the same raids.
+      </p>
+    {/if}
     {#if online && loaded.scope !== scope}<p role="status">Loading your answers…</p>{/if}
     {#if online && loaded.scope === scope && loaded.error}
       <p role="alert">Your answers could not be loaded: {loaded.error}</p>
@@ -258,8 +282,10 @@
       {@const character = characterFor(item)}
       {@const roster = published.find((entry) => entry.raidId === item.raid.id)}
       <article class="quick-raid">
-        <h3>{item.raid.name}</h3>
-        <p class="raid-time" title={exactSessionLabel(item, zone)}>{compactSessionLabel(item, zone)}</p>
+        {#if !compact}
+          <h3>{item.raid.name}</h3>
+          <p class="raid-time" title={exactSessionLabel(item, zone)}>{compactSessionLabel(item, zone)}</p>
+        {/if}
         <p class="answer-state" role="status">
           {#if selected}<Icon name="check" size={16} /> Your answer: {row.status === 'late'
               ? 'Signed up · arriving late'
@@ -334,9 +360,10 @@
           {:else}
             {#each ANSWERS as choice (choice.id)}
               <button
+                class:primary={compact && choice.id === 'in'}
                 aria-pressed={row?.status === choice.status || (choice.id === 'in' && row?.status === 'late')}
                 disabled={pending[key] ||
-                  (online && loaded.scope !== scope) ||
+                  (online && (loaded.scope !== scope || Boolean(loaded.error))) ||
                   (choice.id !== 'out' && !characters.length)}
                 onclick={() => send(item, choice)}
               >
@@ -373,11 +400,35 @@
         {/if}
       </article>
     {/each}
-    <p class="note">Signups stay open until each raid starts. Your officers choose and publish the roster.</p>
+    {#if !compact}<p class="note">
+        Signups stay open until each raid starts. Your officers choose and publish the roster.
+      </p>{/if}
   </section>
 {/if}
 
 <style>
+  .compact .quick-raid {
+    padding: 0;
+    border: 0;
+  }
+  .compact .answer-state {
+    margin-top: 0;
+  }
+  .compact .signup-options {
+    margin: 6px 0;
+  }
+  .compact .signup-options summary {
+    padding-block: 6px;
+  }
+  .compact .answer-buttons {
+    display: flex;
+  }
+  .compact .answer-buttons button {
+    min-height: 44px;
+  }
+  .compact .answer-buttons .text-button {
+    margin: 0;
+  }
   h2 {
     font-size: 19px;
     margin: 0 0 12px;

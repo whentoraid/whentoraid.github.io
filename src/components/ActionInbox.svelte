@@ -13,7 +13,16 @@
    * M06: a short list of what the player still has to do. Each item clears itself once it is done,
    * in the app or on Discord, because it is read back from the same records.
    */
-  let { memberId, thisWeek, now, onavailability, hideConfirm = false } = $props()
+  let {
+    memberId,
+    thisWeek,
+    now,
+    onavailability,
+    onraid,
+    hideConfirm = false,
+    hideAvailability = false,
+    hideSchedule = false,
+  } = $props()
   const zone = $derived(displayZone(app.data.guild))
 
   const upcoming = $derived(personalRaids(app.data, memberId, now))
@@ -49,7 +58,10 @@
 
   const actions = $derived(
     memberActions(app.data, memberId, { now, thisWeek, responses, offers }).filter(
-      (action) => !hideConfirm || action.kind !== 'confirm',
+      (action) =>
+        (!hideConfirm || action.kind !== 'confirm') &&
+        (!hideAvailability || action.kind !== 'availability') &&
+        (!hideSchedule || action.kind !== 'schedule'),
     ),
   )
 
@@ -74,6 +86,7 @@
   }
 
   function go(action) {
+    if (onraid && ['offer', 'confirm'].includes(action.kind)) return onraid(action.anchor)
     if (!action.anchor) return onavailability()
     const target = document.getElementById(action.anchor)
     target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })

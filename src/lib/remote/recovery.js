@@ -1,4 +1,4 @@
-import { checkinsClosed, deadlineUtc, formatDeadline } from '../checkins.js'
+import { checkinsClosed } from '../checkins.js'
 import { formatDateIn, formatTimesIn } from '../grid.js'
 import { formatMonthDay } from '../time.js'
 import { keyOf, stableJson, TABLES } from './rows.js'
@@ -216,7 +216,7 @@ export function unsavedChanges(base, draft, server, { state, memberId, officer, 
         outcome = 'gone'
       else if (table === 'checkins' && !officer && checkinsClosed(state, row.week, now)) {
         outcome = 'closed'
-        reason = `Check-ins for this week closed ${formatDeadline(deadlineUtc(state, row.week), zone)}. Ask an officer to change it.`
+        reason = `The week of ${formatMonthDay(row.week)} is locked. Ask an officer to change it.`
       } else outcome = same(online, original) ? 'ready' : 'conflict'
       changes.push({
         id: `${table}:${key}`,

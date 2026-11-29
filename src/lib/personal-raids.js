@@ -8,7 +8,6 @@ import {
 } from './availability-template.js'
 import { own } from './ids.js'
 import { charactersOf } from './model.js'
-import { announcedRaids } from './raid-answers.js'
 import { formatMonthDay } from './time.js'
 
 /** Only a published snapshot is a promise to players; draft edits never change this list. */
@@ -72,7 +71,6 @@ export function hasGivenAvailability(state, weekIso, memberId) {
 
 /** Setup readiness is personal. */
 export function onboardingSteps(state, memberId, weekIso = state.currentWeek) {
-  const hasRaids = announcedRaids(state, weekIso).some((item) => item.start > Date.now())
   return [
     {
       id: 'joined',
@@ -88,10 +86,10 @@ export function onboardingSteps(state, memberId, weekIso = state.currentWeek) {
     },
     {
       id: 'availability',
-      label: hasRaids ? 'Answer your first raid' : 'Set your available times',
+      label: 'Set your availability for the week',
       complete: hasGivenAvailability(state, weekIso, memberId),
-      view: hasRaids ? 'home' : 'availability',
-      action: hasRaids ? 'Answer a raid' : 'Set availability',
+      view: 'availability',
+      action: 'Set availability',
     },
   ]
 }

@@ -13,7 +13,7 @@
   import { hasGuildLink } from './lib/remote/guild-link.js'
   import BrowserGuildBanner from './components/BrowserGuildBanner.svelte'
   import EditingAsBanner from './components/EditingAsBanner.svelte'
-  import { EDIT_AS_OTHER_PLAYERS } from './lib/features.js'
+  import { EDIT_AS_OTHER_PLAYERS, RAIDER_TUTORIAL } from './lib/features.js'
   import JoinGuildDialog from './components/JoinGuildDialog.svelte'
   import Modal from './components/Modal.svelte'
   import OnlineAccount from './components/OnlineAccount.svelte'
@@ -254,9 +254,11 @@
 
     <footer>Built for real life. Ready for raid night.<span>WHEN TO RAID · FOREVER</span></footer>
   </main>
-  {#key availabilityPreferenceScope(app.data, remote)}
-    <RaiderTutorial scope={availabilityPreferenceScope(app.data, remote)} />
-  {/key}
+  {#if RAIDER_TUTORIAL}
+    {#key availabilityPreferenceScope(app.data, remote)}
+      <RaiderTutorial scope={availabilityPreferenceScope(app.data, remote)} />
+    {/key}
+  {/if}
 {:else}
   <Setup />
 {/if}

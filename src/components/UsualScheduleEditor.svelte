@@ -5,11 +5,10 @@
   import AvailabilityGrid from './AvailabilityGrid.svelte'
   import { app } from '../lib/app.svelte.js'
   import { governing, templateRanges } from '../lib/availability-template.js'
-  import { checkinsClosed, changesClosedWeek } from '../lib/checkins.js'
   import { addInterval, removeInterval } from '../lib/intervals.js'
   import { getCheckin, restoreCheckin, saveAvailabilityTemplate } from '../lib/model.js'
-  import { canManage, remote } from '../lib/remote/sync.svelte.js'
-  import { addDays, formatWeekRange, mondayOf, todayIso } from '../lib/time.js'
+  import { remote } from '../lib/remote/sync.svelte.js'
+  import { formatWeekRange, mondayOf, todayIso } from '../lib/time.js'
   import { offerUndo } from '../lib/toast.svelte.js'
 
   let { open, onclose, memberId, editor = 'ranges', oneditorchange = () => {} } = $props()
@@ -21,8 +20,7 @@
   $effect(() => {
     if (!open) return
     untrack(() => {
-      const thisWeek = mondayOf(todayIso(app.data.guild.timezone))
-      week = !canManage() && checkinsClosed(app.data, thisWeek) ? addDays(thisWeek, 7) : thisWeek
+      week = mondayOf(todayIso(app.data.guild.timezone))
       const stored = app.data.templates?.[memberId]
       const schedule = governing(stored, week) ?? stored
       // Editing a paused or ended schedule starts with its saved times, not its empty effective week.
@@ -46,10 +44,6 @@
     const scratch = restoreCheckin(before, week, memberId, { ...getCheckin(before, week, memberId), ranges })
     const template = saveAvailabilityTemplate(scratch, week, memberId).templates[memberId]
     const next = { ...before, templates: { ...before.templates, [memberId]: template } }
-    if (!canManage() && changesClosedWeek(before, next, memberId)) {
-      error = 'The deadline passed while you were editing. Close and reopen to start from next week.'
-      return
-    }
     app.data = next
     offerUndo('Usual schedule saved. Weeks you already answered keep their own times.', before)
     onclose()

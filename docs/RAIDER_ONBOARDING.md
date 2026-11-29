@@ -1,5 +1,13 @@
 # Raider onboarding
 
+## Current status: two-step tutorial (2026-11-29)
+
+After a first-time member walked through the app, the tutorial is back on with two steps: **Character**, then **Set your availability**, which says "Now let’s set your availability for the week" and sends the member to the paint grid for this week. The optional practice step is gone; progress saved on it resumes on availability. `RAIDER_TUTORIAL` in `src/lib/features.js` still turns the whole tutorial off.
+
+Players can change this week and last week at any time; only older weeks are locked (`checkinsClosed`, and `first_open_week` in the database). The check-in deadline now only times reminders and marks late sign-ups. Tapping the grid on a locked week takes the player to this week.
+
+## Earlier design (superseded where it conflicts with the above)
+
 The first useful outcome for a member is a saved character and a real raid answer their officers can use. When no raid is announced, saved weekly availability is the fallback. Confirmation comes later, when an officer publishes a roster with that member on it.
 
 ## Friction addressed

@@ -1,7 +1,7 @@
 -- Safe ids, check-in deadlines, and storage budgets. Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(12);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000c1', 'officer@example.test', '{}'),
@@ -39,7 +39,7 @@ create function pg_temp.template(member text, from_week date, previous jsonb def
     || case when previous is null then '{}'::jsonb else jsonb_build_object('previous', previous) end)
 $$;
 
--- Check-ins close at Monday 00:00 UTC, so this week and earlier are closed and next week is open.
+-- The deadline is Monday 00:00 UTC, so it has passed for this week; that no longer locks it.
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000c1');
 insert into g select public.create_guild(
   '{"name": "Deadlines", "timezone": "UTC", "dayStartHour": 18, "slotsPerDay": 12,
@@ -61,41 +61,28 @@ select throws_ok($$
     'attendance', '{"m-player": "maybe"}'::jsonb, 'cancelled', false, 'published', null)))
 $$, '23514', null, 'attendance values must be known options');
 
--- Players: open weeks only.
+-- Players: this week and last week stay open after the deadline; older weeks are locked.
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
 select lives_ok($$ select pg_temp.apply('checkins', 'upsert', jsonb_build_array(pg_temp.checkin('m-player', pg_temp.week(1)))) $$,
-  'a player checks in for a week whose deadline is ahead');
-select throws_like($$ select pg_temp.apply('checkins', 'upsert', jsonb_build_array(pg_temp.checkin('m-player', pg_temp.week(0)))) $$,
-  'Check-ins for the week of % closed at the deadline.%', 'a player cannot check in after the deadline');
-select throws_like($$ select pg_temp.apply('checkins', 'upsert', jsonb_build_array(pg_temp.checkin('m-player', pg_temp.week(-1)))) $$,
-  '%closed at the deadline%', 'nor change a past week');
-
--- Usual schedules may not change what a closed week shows.
-select lives_ok($$ select pg_temp.apply('availability_templates', 'upsert', jsonb_build_array(pg_temp.template('m-player', pg_temp.week(1)))) $$,
-  'a schedule starting next week leaves the closed week alone');
-select throws_like($$ select pg_temp.apply('availability_templates', 'upsert', jsonb_build_array(pg_temp.template('m-player', pg_temp.week(0)))) $$,
-  '%usual schedule fills it in%', 'a schedule covering the closed week is refused');
-
-select pg_temp.act_as('00000000-0000-0000-0000-0000000000c1');
-select lives_ok($$ select pg_temp.apply('availability_templates', 'upsert', jsonb_build_array(pg_temp.template('m-player', pg_temp.week(-1)))) $$,
-  'an officer changes a player''s schedule after the deadline');
-
-select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
-select lives_ok($$ select pg_temp.apply('availability_templates', 'upsert', jsonb_build_array(pg_temp.template('m-player', pg_temp.week(1),
-    (select template from public.availability_templates where member_id = 'm-player')))) $$,
-  'replacing it from next week, keeping it as previous, is allowed');
-select throws_like($$ select pg_temp.apply('availability_templates', 'delete',
-    jsonb_build_array(jsonb_build_object('guild_id', (select id from g), 'member_id', 'm-player'))) $$,
-  '%usual schedule fills it in%', 'removing the schedule that fills the closed week is refused');
-
--- Officers still change closed weeks, and then the player's schedule no longer matters there.
-select pg_temp.act_as('00000000-0000-0000-0000-0000000000c1');
+  'a player checks in for next week');
 select lives_ok($$ select pg_temp.apply('checkins', 'upsert', jsonb_build_array(pg_temp.checkin('m-player', pg_temp.week(0)))) $$,
-  'an officer checks a player in after the deadline');
-select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+  'a player checks in for this week after its deadline');
+select lives_ok($$ select pg_temp.apply('checkins', 'upsert', jsonb_build_array(pg_temp.checkin('m-player', pg_temp.week(-1)))) $$,
+  'a player changes last week');
+select throws_like($$ select pg_temp.apply('checkins', 'upsert', jsonb_build_array(pg_temp.checkin('m-player', pg_temp.week(-2)))) $$,
+  'The week of % is locked.%', 'a player cannot change a week before last week');
+
+-- Usual schedules may start this week whatever the deadline, and may be removed.
+select lives_ok($$ select pg_temp.apply('availability_templates', 'upsert', jsonb_build_array(pg_temp.template('m-player', pg_temp.week(0)))) $$,
+  'a schedule covering this week is saved after the deadline');
 select lives_ok($$ select pg_temp.apply('availability_templates', 'delete',
     jsonb_build_array(jsonb_build_object('guild_id', (select id from g), 'member_id', 'm-player'))) $$,
-  'with a saved check-in for the closed week, the schedule can go');
+  'a player removes their usual schedule');
+
+-- Officers still change locked weeks.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c1');
+select lives_ok($$ select pg_temp.apply('checkins', 'upsert', jsonb_build_array(pg_temp.checkin('m-player', pg_temp.week(-3)))) $$,
+  'an officer checks a player in for a locked week');
 
 -- A deadline must be whole numbers, or every player write in the guild would fail.
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000c1');

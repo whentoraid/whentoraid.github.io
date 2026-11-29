@@ -183,3 +183,30 @@ test('failure to flush other edits prevents an answer from racing those edits', 
   )
   expect(services.saveRaidAnswer).not.toHaveBeenCalled()
 })
+
+test('an embedded raid shows only its own controls and reports read errors until retry succeeds', async () => {
+  const start = Date.parse('2026-10-03T23:30:00Z')
+  app.data.weeks[SEED_WEEK].plans['raid-10-1'] = {
+    start,
+    published: { start, end: start + 3 * 3600000, publishedAt: 1, team: [] },
+  }
+  services.listRaidSignups.mockRejectedValueOnce(new Error('Cannot reach the guild'))
+  const onstatus = vi.fn()
+  render(RaidQuickAnswer, {
+    memberId: 'm0',
+    weekIso: SEED_WEEK,
+    now: NOW,
+    raidId: 'raid-20',
+    compact: true,
+    onstatus,
+  })
+  await screen.findByRole('button', { name: 'Retry answers' })
+  expect(onstatus).toHaveBeenLastCalledWith('Answer unavailable')
+  expect(button('I’m in').disabled).toBe(true)
+  expect(screen.getAllByRole('group', { name: /Your answer for/ })).toHaveLength(1)
+  expect(screen.queryByRole('heading')).toBeNull()
+  await fireEvent.click(screen.getByRole('button', { name: 'Retry answers' }))
+  await vi.waitFor(() => expect(button('I’m in').disabled).toBe(false))
+  await fireEvent.click(button('I’m in'))
+  await vi.waitFor(() => expect(onstatus).toHaveBeenLastCalledWith('Signed up · awaiting roster'))
+})

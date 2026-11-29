@@ -1,12 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import { templateFor } from './availability-template.js'
-import { changesClosedWeek, checkinsClosed, waitingOn } from './checkins.js'
+import { checkinsClosed, firstOpenWeek, waitingOn } from './checkins.js'
 import {
-  confirmAvailabilityTemplate,
   getCheckin,
   markUnavailable,
   pauseAvailabilityTemplate,
-  removeAvailabilityTemplate,
   resumeAvailabilityTemplate,
   saveAvailabilityTemplate,
   setAvailabilityTemplateEnd,
@@ -23,12 +21,19 @@ const BEFORE_DEADLINE = Date.UTC(2026, 9, 8, 0, 0)
 const AFTER_DEADLINE = Date.UTC(2026, 9, 8, 2, 0)
 
 describe('closed check-in weeks', () => {
-  test('a week closes at its deadline, and never without one', () => {
+  test('this week and last week stay open after the deadline; older weeks are locked', () => {
     const state = createSeedState()
-    expect(checkinsClosed(state, WEEK, BEFORE_DEADLINE)).toBe(false)
-    expect(checkinsClosed(state, WEEK, AFTER_DEADLINE)).toBe(true)
-    const none = { ...state, settings: { ...state.settings, checkinDeadline: null } }
-    expect(checkinsClosed(none, WEEK, AFTER_DEADLINE)).toBe(false)
+    expect(firstOpenWeek(state, AFTER_DEADLINE)).toBe(addDays(WEEK, -7))
+    expect(checkinsClosed(state, WEEK, AFTER_DEADLINE)).toBe(false)
+    expect(checkinsClosed(state, addDays(WEEK, -7), AFTER_DEADLINE)).toBe(false)
+    expect(checkinsClosed(state, addDays(WEEK, 7), AFTER_DEADLINE)).toBe(false)
+    expect(checkinsClosed(state, addDays(WEEK, -14), AFTER_DEADLINE)).toBe(true)
+  })
+
+  test('the lock follows the guild week, not the deadline setting', () => {
+    const none = { ...createSeedState(), settings: { ...createSeedState().settings, checkinDeadline: null } }
+    expect(checkinsClosed(none, addDays(WEEK, -14), BEFORE_DEADLINE)).toBe(true)
+    expect(checkinsClosed(none, addDays(WEEK, -7), BEFORE_DEADLINE)).toBe(false)
   })
 
   test('a new schedule from next week keeps the closed week on the schedule it replaced', () => {
@@ -44,7 +49,6 @@ describe('closed check-in weeks', () => {
     )
     expect(getCheckin(after, WEEK, member)).toEqual(getCheckin(before, WEEK, member))
     expect(getCheckin(after, addDays(WEEK, 14), member).ranges).toEqual([])
-    expect(changesClosedWeek(before, after, member, AFTER_DEADLINE)).toBe(false)
   })
 
   test('a second future schedule still keeps the one covering this week', () => {
@@ -54,7 +58,6 @@ describe('closed check-in weeks', () => {
     const later = addDays(WEEK, 14)
     const second = saveAvailabilityTemplate(first, later, member, AFTER_DEADLINE)
     expect(getCheckin(second, WEEK, member)).toEqual(getCheckin(base, WEEK, member))
-    expect(changesClosedWeek(first, second, member, AFTER_DEADLINE)).toBe(false)
   })
 
   test('without a schedule covering this week, the next future schedule is kept for the weeks before', () => {
@@ -68,20 +71,6 @@ describe('closed check-in weeks', () => {
       AFTER_DEADLINE,
     )
     expect(getCheckin(second, next, member)).toEqual(getCheckin(first, next, member))
-  })
-
-  test('removing a schedule that fills the closed week changes it; before the deadline it does not count', () => {
-    const before = saveAvailabilityTemplate(createSeedState(), SEED_WEEK, member, AFTER_DEADLINE)
-    const after = removeAvailabilityTemplate(before, member)
-    expect(changesClosedWeek(before, after, member, AFTER_DEADLINE)).toBe(true)
-    expect(changesClosedWeek(before, after, member, BEFORE_DEADLINE)).toBe(false)
-  })
-
-  test('a saved check-in for the closed week makes schedule changes harmless', () => {
-    const saved = saveAvailabilityTemplate(createSeedState(), SEED_WEEK, member, AFTER_DEADLINE)
-    const before = markUnavailable(saved, WEEK, member)
-    const after = removeAvailabilityTemplate(before, member)
-    expect(changesClosedWeek(before, after, member, AFTER_DEADLINE)).toBe(false)
   })
 
   test('the schedule a template replaced covers only the weeks before it', () => {
@@ -117,16 +106,6 @@ describe('pausing, ending and reviewing a usual schedule', () => {
     const { state } = pauseAvailabilityTemplate(saved(), member, WEEK)
     const answered = markUnavailable(state, WEEK, member)
     expect(getCheckin(answered, WEEK, member).paused).toBeUndefined()
-  })
-
-  test('pausing a week whose check-ins closed is caught, like any change to it', () => {
-    const before = saveAvailabilityTemplate(createSeedState(), SEED_WEEK, member, BEFORE_DEADLINE)
-    const thisWeekPause = pauseAvailabilityTemplate(before, member, WEEK).state
-    expect(changesClosedWeek(before, thisWeekPause, member, AFTER_DEADLINE)).toBe(true)
-    const nextWeekPause = pauseAvailabilityTemplate(before, member, addDays(WEEK, 7)).state
-    expect(changesClosedWeek(before, nextWeekPause, member, AFTER_DEADLINE)).toBe(false)
-    const reviewed = confirmAvailabilityTemplate(before, member, AFTER_DEADLINE)
-    expect(changesClosedWeek(before, reviewed, member, AFTER_DEADLINE)).toBe(false)
   })
 
   test('after its last week the member is asked again rather than marked unavailable', () => {

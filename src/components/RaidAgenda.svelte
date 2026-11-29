@@ -1,328 +1,256 @@
 <script>
+  import { tick, untrack } from 'svelte'
   import Icon from './Icon.svelte'
-  import RaidResponse from './RaidResponse.svelte'
-  import StandbyOffer from './StandbyOffer.svelte'
+  import RaidCard from './RaidCard.svelte'
   import { DAYS } from '../lib/constants.js'
   import { displayZone } from '../lib/display.svelte.js'
   import { app } from '../lib/app.svelte.js'
-  import { getCheckin } from '../lib/model.js'
-  import { raidAnswer } from '../lib/raid-answers.js'
-  import { listRaidSignups } from '../lib/raid-services.js'
-  import { supabase } from '../lib/remote/client.js'
-  import { remote } from '../lib/remote/sync.svelte.js'
-  import { addDays, daysBetween, mondayOf, todayIso, wallTime, weekdayIndex } from '../lib/time.js'
-  import { tick } from 'svelte'
+  import { raidAnchor } from '../lib/action-inbox.js'
+  import { raidFeedKey, readRaidView, saveRaidView } from '../lib/raid-feed.js'
+  import {
+    addDays,
+    daysBetween,
+    formatMonthDay,
+    formatWeekRange,
+    mondayOf,
+    todayIso,
+    wallTime,
+    weekdayIndex,
+  } from '../lib/time.js'
 
-  let {
-    items,
-    assignments = [],
-    personalItems = [],
-    memberId,
-    now,
-    standbyEnabled = false,
-    onanswer,
-    onopen,
-  } = $props()
-
-  let mode = $state('list')
-  let loaded = $state({ scope: null, rows: {}, error: '' })
-  let version = 0
-
+  // Home keys the whole agenda by guild + member, including preference and answer state.
+  let { items, memberId, now, scope, onopen, onavailability } = $props()
+  let mode = $state(untrack(() => readRaidView(scope)))
+  let statuses = $state({})
   const zone = $derived(displayZone(app.data.guild))
-  const weeks = $derived([...new Set(items.map((item) => item.weekIso))])
-  const online = $derived(Boolean(remote.guildId && remote.memberId === memberId && supabase))
-  const scope = $derived(JSON.stringify([remote.guildId, memberId, weeks]))
+  const featured = $derived(items[0])
+  const remaining = $derived(items.slice(1))
+  const localWeek = (item) => mondayOf(wallTime(item.start, zone).dateIso)
+  const weeks = $derived([...new Set(remaining.map(localWeek))])
+  const currentWeek = $derived(mondayOf(todayIso(zone, now)))
   const firstDate = $derived(items.length ? wallTime(items[0].start, zone).dateIso : todayIso(zone, now))
   const lastDate = $derived(items.length ? wallTime(items.at(-1).start, zone).dateIso : firstDate)
   const firstDay = $derived(mondayOf(firstDate))
   const calendarWeeks = $derived(Math.max(1, Math.ceil((daysBetween(firstDay, lastDate) + 1) / 7)))
-  const days = $derived.by(() =>
-    Array.from({ length: calendarWeeks * 7 }, (_, index) => addDays(firstDay, index)),
-  )
-  const padding = $derived(Array.from({ length: weekdayIndex(firstDay) }, (_, index) => index))
+  const days = $derived(Array.from({ length: calendarWeeks * 7 }, (_, index) => addDays(firstDay, index)))
   const today = $derived(todayIso(zone, now))
 
-  $effect(() => {
-    const key = scope
-    const weekList = weeks
-    if (!online || !weekList.length) {
-      loaded = { scope: key, rows: {}, error: '' }
-      return
-    }
-    const read = ++version
-    let active = true
-    Promise.all(
-      weekList.map(async (weekIso) => [weekIso, await listRaidSignups(supabase, remote.guildId, weekIso)]),
-    )
-      .then((results) => {
-        if (!active || read !== version) return
-        loaded = {
-          scope: key,
-          rows: Object.fromEntries(
-            results.flatMap(([weekIso, rows]) =>
-              (rows ?? [])
-                .filter((row) => row.member_id === memberId)
-                .map((row) => [`${weekIso}:${row.raid_id}`, row]),
-            ),
-          ),
-          error: '',
-        }
-      })
-      .catch((error) => {
-        if (active && read === version) loaded = { scope: key, rows: {}, error: error.message }
-      })
-    return () => {
-      active = false
-    }
-  })
-
-  function assignmentFor(item) {
-    return assignments.find((entry) => entry.weekIso === item.weekIso && entry.raidId === item.raidId)
+  function chooseView(value) {
+    mode = value
+    saveRaidView(scope, value)
   }
 
-  function personalItemFor(item) {
-    return personalItems.find((entry) => entry.weekIso === item.weekIso && entry.raidId === item.raidId)
-  }
-
-  async function showRaidActions(item) {
-    mode = 'list'
+  // Reveal the existing controls without remounting a pending save or failed answer.
+  export async function revealRaid(anchor) {
+    chooseView('list')
     await tick()
-    const row = document.getElementById(`agenda-${item.weekIso}-${item.raidId}`)
-    row?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    const row = document.getElementById(anchor)
+    row?.scrollIntoView?.({ block: 'center' })
     row?.focus({ preventScroll: true })
   }
 
-  function answerFor(item) {
-    if (online) {
-      if (loaded.scope !== scope) return 'Loading answer'
-      if (loaded.error) return 'Answer unavailable'
-      const row = loaded.rows[`${item.weekIso}:${item.raidId}`]
-      return (
-        {
-          signed: "I'm in",
-          late: 'Arriving late',
-          tentative: 'Maybe',
-          absent: "Can't make it",
-        }[row?.status] ?? null
-      )
-    }
-
-    const checkin = getCheckin(app.data, item.weekIso, memberId)
-    const preference = checkin.raids?.[item.raidId]
-    if (preference?.signupStatus) {
-      return (
-        {
-          signed: "I'm in",
-          late: 'Arriving late',
-          tentative: 'Maybe',
-          absent: "Can't make it",
-        }[preference.signupStatus] ?? null
-      )
-    }
-    if (preference?.participating === false) return "Can't make it"
-    return null
+  function reportStatus(item, status) {
+    const key = raidFeedKey(item)
+    if (statuses[key] !== status) statuses = { ...statuses, [key]: status }
   }
-
-  function statusFor(item) {
-    if (assignmentFor(item)) return 'Your spot'
-    const answer = answerFor(item)
-    if (answer) return answer
-    if (online && (loaded.scope !== scope || loaded.error)) return answer ?? 'Answer not loaded'
-
-    const checkin = getCheckin(app.data, item.weekIso, memberId)
-    const availability = raidAnswer(app.data, item.weekIso, memberId, item)
-    if (availability === 'out') return "Can't make it"
-    if (availability === 'in') return 'Available'
-    if (availability === 'tentative') return 'Tentative availability'
-    if (checkin.paused) return 'Usual schedule paused'
-    return item.kind === 'published' ? 'Roster published' : 'Scheduled'
-  }
-
-  function displayDate(instant, options) {
-    return new Intl.DateTimeFormat('en-US', { timeZone: zone, ...options }).format(instant)
-  }
-
-  function itemsOn(dateIso) {
-    return items.filter((item) => wallTime(item.start, zone).dateIso === dateIso)
-  }
-
-  const firstLabel = $derived(
-    displayDate(Date.parse(`${firstDay}T12:00:00Z`), { month: 'long', day: 'numeric' }),
-  )
-  const lastLabel = $derived(
-    displayDate(Date.parse(`${addDays(firstDay, calendarWeeks * 7 - 1)}T12:00:00Z`), {
-      month: 'long',
-      day: 'numeric',
-    }),
-  )
+  const statusFor = (item) =>
+    item.start <= now && !item.personal?.assignment
+      ? 'In progress · signups closed'
+      : (statuses[raidFeedKey(item)] ?? 'Loading your status')
+  const displayDate = (instant, options) =>
+    new Intl.DateTimeFormat('en-US', { timeZone: zone, ...options }).format(instant)
+  const itemsOn = (date) => items.filter((item) => wallTime(item.start, zone).dateIso === date)
+  const weekName = (week) =>
+    week === currentWeek
+      ? 'This week'
+      : week === addDays(currentWeek, 7)
+        ? 'Next week'
+        : `Week of ${formatMonthDay(week)}`
 </script>
 
-<section class="panel raid-agenda" aria-label="Upcoming raids">
+<section class="raid-agenda" aria-label="Upcoming raids">
   <div class="agenda-heading">
     <div>
-      <span class="eyebrow gold">RAID SCHEDULE</span>
-      <h2>Upcoming raids</h2>
-      <p class="note">{firstLabel} – {lastLabel} · Times in {zone.replaceAll('_', ' ')}</p>
+      <h2>
+        {items.length
+          ? `${items.length} upcoming ${items.length === 1 ? 'raid' : 'raids'}`
+          : 'Upcoming raids'}
+      </h2>
+      <p>One answer per raid. A signup becomes a spot when your officers publish the roster.</p>
     </div>
     <div class="view-toggle" role="group" aria-label="Raid view">
-      <button class:active={mode === 'list'} aria-pressed={mode === 'list'} onclick={() => (mode = 'list')}>
-        <Icon name="list" size={16} /> List
-      </button>
+      <button class:active={mode === 'list'} aria-pressed={mode === 'list'} onclick={() => chooseView('list')}
+        ><Icon name="list" size={16} /> List</button
+      >
+      <button
+        class:active={mode === 'board'}
+        aria-pressed={mode === 'board'}
+        onclick={() => chooseView('board')}><Icon name="dashboard" size={16} /> Week board</button
+      >
       <button
         class:active={mode === 'calendar'}
         aria-pressed={mode === 'calendar'}
-        onclick={() => (mode = 'calendar')}
+        onclick={() => chooseView('calendar')}><Icon name="calendar" size={16} /> Calendar</button
       >
-        <Icon name="calendar" size={16} /> Calendar
-      </button>
     </div>
   </div>
-
-  {#if online && loaded.scope !== scope}
-    <p role="status">Loading your raid answers…</p>
-  {:else if online && loaded.error}
-    <p role="alert">Your saved answers could not be loaded: {loaded.error}</p>
-  {/if}
-
-  {#if mode === 'list'}
-    {#if items.length}
-      <ol class="agenda-list">
-        {#each items as item (`${item.weekIso}:${item.raidId}`)}
-          {@const assignment = assignmentFor(item)}
-          <li id={`agenda-${item.weekIso}-${item.raidId}`} tabindex="-1">
-            <div class="date-label">
-              <strong>{displayDate(item.start, { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
-              <small
-                >{displayDate(item.start, {
-                  hour: 'numeric',
-                  minute: '2-digit',
-                  timeZoneName: 'short',
-                })}</small
-              >
-            </div>
-            <div class="raid-label">
-              <h3>{item.raid.name}</h3>
-              <span class="badge" class:published={item.kind === 'published'}>
-                {statusFor(item)}
-              </span>
-              {#if assignment}
-                <p>{assignment.character?.name ?? 'Assigned character'} · {assignment.assignment.role}</p>
-              {/if}
-            </div>
-            {#if assignment}
-              <button onclick={() => onopen(item)}>View your spot</button>
-            {:else}
-              <button onclick={() => onanswer(item)}
-                >{answerFor(item) ? 'Change answer' : 'Answer raid'}</button
-              >
-            {/if}
-            {#if assignment}
-              <RaidResponse item={assignment} {memberId} />
-            {:else if item.kind === 'published' && standbyEnabled && personalItemFor(item)}
-              <StandbyOffer item={personalItemFor(item)} {memberId} {now} />
-            {/if}
-          </li>
-        {/each}
-      </ol>
-    {:else}
-      <p class="note">No announced raids in this time range.</p>
-    {/if}
-  {:else}
-    <div class="calendar-grid" aria-label="Raid calendar dates">
-      {#each DAYS as day (day)}<div class="weekday" aria-hidden="true">{day.slice(0, 3)}</div>{/each}
-      {#each padding as index (`pad-${index}`)}<div class="calendar-pad" aria-hidden="true"></div>{/each}
-      {#each days as date (date)}
-        {@const dayItems = itemsOn(date)}
-        <div class="calendar-day" class:today={date === today} class:empty={!dayItems.length}>
-          <strong class="day-number">
-            <span class="weekday-inline">{DAYS[weekdayIndex(date)].slice(0, 3)} </span>{Number(
-              date.slice(-2),
-            )}
-          </strong>
-          {#each dayItems as item (`${item.weekIso}:${item.raidId}`)}
-            <button
-              class="calendar-entry"
-              class:published={item.kind === 'published'}
-              onclick={() => showRaidActions(item)}
-            >
-              <strong>{item.raid.name}</strong>
-              <small
-                >{displayDate(item.start, { hour: 'numeric', minute: '2-digit' })} · {statusFor(item)}</small
-              >
-            </button>
-          {/each}
-        </div>
-      {/each}
+  {#if !items.length}
+    <div class="empty-raids">
+      <Icon name="calendar" size={28} />
+      <h3>No raids announced yet</h3>
+      <p>No announced raids in this time range.</p>
+      <p>Your guild’s dates will appear here. Share your availability while officers plan.</p>
+      <button class="primary" onclick={onavailability}>Set my availability</button>
     </div>
+  {:else}
+    <div hidden={mode === 'calendar'}>
+      <RaidCard
+        item={featured}
+        {memberId}
+        {now}
+        {onopen}
+        featured
+        onstatus={(status) => reportStatus(featured, status)}
+      />
+      <div class="raid-weeks" class:week-board={mode === 'board'}>
+        {#each weeks as week (week)}
+          <section class="raid-week" aria-label={`Raids · ${formatWeekRange(week)}`}>
+            <div class="week-heading">
+              <h2>{weekName(week)}</h2>
+              <span>{formatWeekRange(week)}</span>
+            </div>
+            {#each remaining.filter((item) => localWeek(item) === week) as item (raidFeedKey(item))}
+              <RaidCard {item} {memberId} {now} {onopen} onstatus={(status) => reportStatus(item, status)} />
+            {/each}
+          </section>
+        {/each}
+      </div>
+    </div>
+    {#if mode === 'calendar'}
+      <p class="calendar-range">
+        {formatMonthDay(firstDay)} – {formatMonthDay(addDays(firstDay, calendarWeeks * 7 - 1))} · {zone.replaceAll(
+          '_',
+          ' ',
+        )}
+      </p>
+      <div class="calendar-grid" aria-label="Raid calendar dates">
+        {#each DAYS as day (day)}<div class="weekday" aria-hidden="true">{day.slice(0, 3)}</div>{/each}
+        {#each days as date (date)}
+          {@const dayItems = itemsOn(date)}
+          <div class="calendar-day" class:today={date === today} class:empty={!dayItems.length}>
+            <strong class="day-number"
+              ><span class="weekday-inline">{DAYS[weekdayIndex(date)].slice(0, 3)} </span>{formatMonthDay(
+                date,
+              )}</strong
+            >
+            {#each dayItems as item (raidFeedKey(item))}
+              <button
+                class="calendar-entry"
+                class:published={item.kind === 'published'}
+                onclick={() => revealRaid(raidAnchor(item.weekIso, item.raidId))}
+                ><strong>{item.raid.name}</strong><small
+                  >{displayDate(item.start, { hour: 'numeric', minute: '2-digit' })}</small
+                ><small>{statusFor(item)}</small></button
+              >
+            {/each}
+          </div>
+        {/each}
+      </div>
+    {/if}
   {/if}
 </section>
 
 <style>
   .raid-agenda {
-    margin: 1.25rem 0;
-    padding: 20px;
+    margin: 24px 0;
   }
   .agenda-heading {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
+    gap: 16px;
     flex-wrap: wrap;
-    gap: 12px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
   }
   .agenda-heading h2 {
-    margin: 5px 0;
+    margin: 0 0 6px;
+    font-size: 17px;
   }
   .agenda-heading p {
     margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    max-width: 40rem;
   }
   .view-toggle {
     display: flex;
-    gap: 6px;
+    gap: 5px;
+    flex-wrap: wrap;
   }
   .view-toggle button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
+    min-height: 44px;
+    font-size: 13px;
   }
-  .view-toggle button.active {
-    border-color: var(--gold);
+  .view-toggle .active {
+    background: #302c24;
+    color: var(--gold);
+    border-color: #8d744b;
+  }
+  .raid-weeks {
+    display: grid;
+    gap: 24px;
+  }
+  .raid-week {
+    min-width: 0;
+  }
+  .week-heading {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .week-heading h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .week-heading span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .week-board {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    align-items: start;
+  }
+  .week-board .week-heading {
+    border-bottom-color: #8d744b;
+  }
+  .empty-raids {
+    padding: 36px 0;
+  }
+  .empty-raids :global(svg) {
     color: var(--gold);
   }
-  .agenda-list {
-    display: grid;
-    list-style: none;
-    margin: 12px 0 0;
-    padding: 0;
+  .empty-raids h3 {
+    margin: 16px 0 8px;
   }
-  .agenda-list li {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 0;
-    border-top: 1px solid var(--line);
-  }
-  .date-label {
-    flex: 0 0 142px;
-    display: grid;
-    gap: 4px;
-  }
-  .date-label small,
-  .raid-label p {
+  .empty-raids p {
     color: var(--muted);
+    max-width: 36rem;
   }
-  .raid-label {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    flex: 1 1 auto;
+  .empty-raids .primary {
+    margin-top: 8px;
   }
-  .raid-label h3,
-  .raid-label p {
-    margin: 0;
-  }
-  .raid-label h3 {
-    min-width: 10rem;
+  .calendar-range {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 20px;
   }
   .calendar-grid {
     display: grid;
@@ -336,15 +264,12 @@
     text-align: center;
     font-size: 12px;
   }
-  .calendar-pad {
-    min-height: 52px;
-  }
   .calendar-day {
     min-height: 92px;
     min-width: 0;
     display: grid;
     align-content: start;
-    gap: 5px;
+    gap: 6px;
     padding: 7px;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -370,9 +295,10 @@
     display: grid;
     gap: 3px;
     min-width: 0;
-    padding: 5px;
+    min-height: 44px;
+    padding: 7px;
     text-align: left;
-    font-size: 11px;
+    font-size: 12px;
     border-left: 3px solid var(--muted);
   }
   .calendar-entry.published {
@@ -380,26 +306,24 @@
   }
   .calendar-entry strong,
   .calendar-entry small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
-  @media (max-width: 700px) {
-    .agenda-list li {
-      align-items: flex-start;
-      flex-wrap: wrap;
-    }
-    .date-label {
-      flex-basis: 100%;
-    }
-    .agenda-list li > button {
+  @media (max-width: 760px) {
+    .view-toggle {
       width: 100%;
+    }
+    .view-toggle button {
+      flex: 1;
+      padding-inline: 8px;
+      font-size: 12px;
+    }
+    .week-board {
+      grid-template-columns: 1fr;
     }
     .calendar-grid {
       grid-template-columns: 1fr;
     }
     .weekday,
-    .calendar-pad,
     .calendar-day.empty {
       display: none;
     }

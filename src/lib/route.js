@@ -13,8 +13,11 @@ export const VIEWS = [
   'settings',
 ]
 
-/** Guild tools only officers open. Players reach published rosters from their own raids instead. */
-export const OFFICER_VIEWS = ['officer', 'members', 'settings']
+/**
+ * Guild tools only officers open. Players reach published rosters from their own raids instead.
+ * Guild members is open to everyone, read-only for players.
+ */
+export const OFFICER_VIEWS = ['officer', 'settings']
 
 /**
  * The page and week named by a URL hash such as `#/planner/2026-10-05`. Hash routing works on any

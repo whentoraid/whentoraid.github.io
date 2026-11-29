@@ -5,3 +5,9 @@
  * players, since nobody signs in there.
  */
 export const EDIT_AS_OTHER_PLAYERS = false
+
+/**
+ * Raider tutorial: two steps on joining, add a character, then go set availability on the paint
+ * grid. Turn off to hide its automatic launch, saved progress resume, and all tutorial links.
+ */
+export const RAIDER_TUTORIAL = true

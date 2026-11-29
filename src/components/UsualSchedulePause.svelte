@@ -1,10 +1,8 @@
 <script>
   import { app } from '../lib/app.svelte.js'
-  import { changesClosedWeek, checkinsClosed } from '../lib/checkins.js'
   import { own } from '../lib/ids.js'
   import { pauseAvailabilityTemplate, resumeAvailabilityTemplate } from '../lib/model.js'
   import { personalRaids } from '../lib/personal-raids.js'
-  import { canManage } from '../lib/remote/sync.svelte.js'
   import { addDays, daysBetween, formatMonthDay, mondayOf, todayIso } from '../lib/time.js'
   import { offerUndo, showToast } from '../lib/toast.svelte.js'
 
@@ -17,10 +15,8 @@
   const template = $derived(own(app.data.templates, memberId))
   const today = $derived(todayIso(app.data.guild.timezone))
   const thisWeek = $derived(mondayOf(today))
-  /** Players cannot change a week whose check-ins closed, so changes start the week after. */
-  const firstWeek = $derived(
-    !canManage() && checkinsClosed(app.data, thisWeek) ? addDays(thisWeek, 7) : thisWeek,
-  )
+  /** This week is always open to players, so changes can start now. */
+  const firstWeek = $derived(thisWeek)
   const weeks = $derived(Array.from({ length: WEEKS_AHEAD }, (_, i) => addDays(firstWeek, 7 * i)))
   const weekLabel = (week) => `week of ${formatMonthDay(week)}`
 
@@ -48,15 +44,9 @@
     return `${count} ${count === 1 ? 'week' : 'weeks'} (${formatMonthDay(from)} – ${formatMonthDay(addDays(until, -1))}) count as away unless you already saved a weekly answer.`
   })
 
-  /** Apply a change unless it would alter a week whose check-ins closed; Undo restores the last state. */
+  /** Apply a change; Undo restores the last state. */
   function change(next, message) {
     const previous = app.data
-    if (!canManage() && changesClosedWeek(previous, next, memberId)) {
-      showToast(
-        'This week’s check-ins have closed and your usual schedule fills them in. Change it from next week instead.',
-      )
-      return
-    }
     app.data = next
     offerUndo(message, previous)
   }

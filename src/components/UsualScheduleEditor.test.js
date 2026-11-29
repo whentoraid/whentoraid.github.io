@@ -54,14 +54,12 @@ test('the usual schedule can be painted and saved as a draft', async () => {
   await fireEvent.click(screen.getByRole('button', { name: 'Save usual schedule' }))
   expect(app.data.templates.m0.slots).not.toEqual(originalSlots)
 })
-test('a closed weekly deadline starts usual-schedule changes next week', async () => {
+test('a passed weekly deadline still starts usual-schedule changes this week', async () => {
   app.data.settings.checkinDeadline = { day: 0, minutes: 0 }
   open()
-  expect(screen.getByText(/Repeats from Oct 5/)).toBeTruthy()
-  await addMonday('2026-10-05')
+  await addMonday()
   await fireEvent.click(screen.getByRole('button', { name: 'Save usual schedule' }))
-  expect(app.data.templates.m0.fromWeek).toBe('2026-10-05')
-  expect(app.data.templates.m0.previous.fromWeek).toBe(SEED_WEEK)
+  expect(app.data.templates.m0.fromWeek).toBe(SEED_WEEK)
 })
 test('background guild updates do not erase the open draft', async () => {
   open()

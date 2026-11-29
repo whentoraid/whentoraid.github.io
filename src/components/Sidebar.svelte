@@ -4,7 +4,7 @@
   import { setCurrentMember } from '../lib/members.js'
   import { memberById } from '../lib/model.js'
   import { canManage, remote } from '../lib/remote/sync.svelte.js'
-  import { EDIT_AS_OTHER_PLAYERS } from '../lib/features.js'
+  import { EDIT_AS_OTHER_PLAYERS, RAIDER_TUTORIAL } from '../lib/features.js'
   import Icon from './Icon.svelte'
   import { localSave } from '../lib/save-status.svelte.js'
 
@@ -21,9 +21,11 @@
   ]
   /**
    * Players keep to their own raid week; each of their raids links to its published roster. Guild tools
-   * are officer work. The server still enforces this.
+   * are officer work, except the read-only Guild members list. The server still enforces this.
    */
-  const guildItems = $derived(canManage() ? NAV_ITEMS.slice(3) : [])
+  const guildItems = $derived(
+    canManage() ? NAV_ITEMS.slice(3) : NAV_ITEMS.filter((item) => item.view === 'members'),
+  )
   const GUILD_VIEWS = NAV_ITEMS.slice(3).map((item) => item.view)
   let moreOpen = $state(false)
   let moreButton
@@ -101,15 +103,17 @@
       </nav>
     {/if}
     <div class="aside-bottom">
-      <button
-        class="feedback-link"
-        onclick={() => {
-          requestLeave(() => {
-            moreOpen = false
-            app.tutorialRequested = true
-          })
-        }}>Raider tutorial</button
-      >
+      {#if RAIDER_TUTORIAL}
+        <button
+          class="feedback-link"
+          onclick={() => {
+            requestLeave(() => {
+              moreOpen = false
+              app.tutorialRequested = true
+            })
+          }}>Raider tutorial</button
+        >
+      {/if}
       <button
         class="feedback-link"
         onclick={() => {

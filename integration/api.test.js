@@ -174,18 +174,22 @@ describe('online guilds against a local Supabase', () => {
     await expect(save(player, guildId, shadow, stateToRows(meddling, guildId))).rejects.toThrow(/permission/)
   })
 
-  test('after the deadline only officers change a week’s check-ins', async () => {
+  test('players change this week and last week after the deadline; only officers change older weeks', async () => {
     const lastWeek = addDays(THIS_WEEK, -7)
+    const oldWeek = addDays(THIS_WEEK, -14)
     const mine = state.members[1].id
     const current = rowsToState(await fetchGuild(officer, guildId, SINCE), state)
-    const late = markUnavailable(current, lastWeek, mine)
-    const before = stateToRows(current, guildId)
-    await expect(save(player, guildId, before, stateToRows(late, guildId))).rejects.toThrow(
-      /closed at the deadline/,
-    )
-    await save(officer, guildId, before, stateToRows(late, guildId))
+    const recent = markUnavailable(current, lastWeek, mine)
+    await save(player, guildId, stateToRows(current, guildId), stateToRows(recent, guildId))
+    const saved = rowsToState(await fetchGuild(player, guildId, SINCE), state)
+    expect(saved.weeks[lastWeek].checkins[mine].checkedIn).toBe(true)
+
+    const locked = markUnavailable(saved, oldWeek, mine)
+    const before = stateToRows(saved, guildId)
+    await expect(save(player, guildId, before, stateToRows(locked, guildId))).rejects.toThrow(/is locked/)
+    await save(officer, guildId, before, stateToRows(locked, guildId))
     const reloaded = rowsToState(await fetchGuild(player, guildId, SINCE), state)
-    expect(reloaded.weeks[lastWeek].checkins[mine].ranges).toEqual([])
+    expect(reloaded.weeks[oldWeek].checkins[mine].ranges).toEqual([])
   })
 
   test('a player deletes their own character even when it is on a roster', async () => {

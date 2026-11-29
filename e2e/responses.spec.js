@@ -16,10 +16,8 @@ test('a player marks tentative, confirms, then reports a problem for an officer 
 
   // As the player (the fixture's current member is on the roster).
   await page.getByRole('button', { name: 'Raids', exact: true }).click()
-  const next = page.getByRole('region', { name: 'Next raid assignment' })
-  await expect(next.getByText('SELECTED', { exact: true })).toBeVisible()
-  const agenda = page.getByRole('region', { name: 'Upcoming raids' })
-  const raid = agenda.getByRole('listitem').filter({ hasText: '20-player Raid' })
+  const raid = page.locator('.raid-card').filter({ hasText: '20-player Raid' })
+  await expect(raid.getByText('Selected · confirmation needed', { exact: true })).toBeVisible()
   await raid.getByRole('button', { name: 'Tentative' }).click()
   await expect(raid.getByText(/You’re tentative/)).toBeVisible()
 

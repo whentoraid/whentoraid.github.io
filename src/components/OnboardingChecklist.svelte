@@ -1,5 +1,6 @@
 <script>
   import { app } from '../lib/app.svelte.js'
+  import { RAIDER_TUTORIAL } from '../lib/features.js'
   import { onboardingSteps } from '../lib/personal-raids.js'
   let { memberId = app.data.currentMemberId, weekIso = app.data.currentWeek } = $props()
   const steps = $derived(onboardingSteps(app.data, memberId, weekIso))
@@ -11,10 +12,12 @@
 {:else}
   <section class="panel onboarding" aria-label="Getting ready to raid">
     <h2>Get ready for raid planning</h2>
-    <p>Add your character and give your first answer. Practice confirming a roster spot if you want to.</p>
-    <button class="primary tutorial-start" onclick={() => (app.tutorialRequested = true)}
-      >Start guided tutorial</button
-    >
+    <p>Add your character, then set your availability for the week.</p>
+    {#if RAIDER_TUTORIAL}
+      <button class="primary tutorial-start" onclick={() => (app.tutorialRequested = true)}
+        >Start guided tutorial</button
+      >
+    {/if}
     <ol>
       {#each steps as step (step.id)}
         <li class:done={step.complete}>
