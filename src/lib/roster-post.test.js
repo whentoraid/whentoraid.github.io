@@ -152,10 +152,11 @@ describe('roster card', () => {
     expect(fields['🛡️ Tanks (0/1)']).toBe('None')
     expect(fields['💚 Healers (1/2)']).toContain('**Kiwi**')
     expect(fields['🏹 Ranged DPS (1)']).toBe('`2` 🩵 **Shole** · tentative')
-    expect(fields['🕓 Possible raiders (2)']).toBe('`1` 🟫 **Roast** · Tank\n`2` 🟨 **Beef** · DPS')
+    expect(fields['🕓 Possible raiders (2)']).toBe('`1` 🟫 **Roast** · Tank\n\n`2` 🟨 **Beef** · DPS')
     expect(fields['❌ Can’t attend (1)']).toBe('Gone')
     const names = embed.fields.map((field) => field.name)
-    expect(names.slice(-2)).toEqual(['🕓 Possible raiders (2)', '❌ Can’t attend (1)'])
+    // A blank full-width row sets each bottom section apart from the one above it.
+    expect(names.slice(-4)).toEqual(['​', '🕓 Possible raiders (2)', '​', '❌ Can’t attend (1)'])
   })
 
   it('shows a freshly published pick as possible raiders only', () => {

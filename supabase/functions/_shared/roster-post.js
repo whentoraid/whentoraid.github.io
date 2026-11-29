@@ -8,7 +8,7 @@ import { entryLine } from './signup-post.js'
 import { ROLE_HEADINGS, displayRoles, damageSummary } from './raid-presentation.js'
 import { SIGNUP_ROLES } from './signup-lineup.js'
 import { roleNeeds } from './raid-readiness.js'
-import { listFields, columnFields, fieldPages } from './discord-lists.js'
+import { listFields, columnFields, fieldPages, spacerField } from './discord-lists.js'
 import { safeVoiceLink } from './raid-briefing.js'
 import { playerName } from './discord-roster.js'
 
@@ -105,11 +105,15 @@ function describe(payload, { budgetRoles, total, possible }) {
 
 const ROLE_LABELS = { Tank: 'Tank', Healer: 'Healer', DPS: 'DPS' }
 
-/** Picked players waiting to answer, then those who can't come; always at the bottom of the card. */
+/**
+ * Picked players waiting to answer, then those who can't come; always at the bottom of the card,
+ * each section set apart by a blank row so it doesn't run into the one above.
+ */
 function answerFields({ possible, unavailable }, specEmojis) {
   const fields = []
   if (possible.length)
     fields.push(
+      spacerField(),
       ...listFields(
         `🕓 Possible raiders (${possible.length})`,
         possible.map((entry, index) => {
@@ -117,11 +121,12 @@ function answerFields({ possible, unavailable }, specEmojis) {
           const role = ROLE_LABELS[entry.role]
           return role ? `${line} · ${role}` : line
         }),
-        { joiner: '\n' },
+        { joiner: '\n\n' },
       ),
     )
   if (unavailable.length)
     fields.push(
+      spacerField(),
       ...listFields(
         `❌ Can’t attend (${unavailable.length})`,
         unavailable.map((entry) => playerName(entry)),
