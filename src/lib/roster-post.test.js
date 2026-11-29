@@ -159,6 +159,21 @@ describe('roster card', () => {
     expect(names.slice(-4)).toEqual(['​', '🕓 Possible raiders (2)', '​', '❌ Can’t attend (1)'])
   })
 
+  it('marks answers given on the website, never those pressed on the post', () => {
+    const [message] = rosterMessages(
+      roster({
+        team: [
+          { name: 'Web', class: 'Mage', spec: 'Fire', role: 'DPS', response: 'confirmed', via: 'web' },
+          { name: 'Bot', class: 'Mage', spec: 'Fire', role: 'DPS', response: 'tentative', via: 'discord' },
+          { name: 'Away', class: 'Rogue', spec: 'Combat', role: 'DPS', response: 'unavailable', via: 'web' },
+        ],
+      }),
+    )
+    const fields = Object.fromEntries(message.embeds[0].fields.map((field) => [field.name, field.value]))
+    expect(fields['🏹 Ranged DPS (2)']).toBe('`1` 🩵 **Web** · via website\n\n`2` 🩵 **Bot** · tentative')
+    expect(fields['❌ Can’t attend (1)']).toBe('Away · via website')
+  })
+
   it('shows a freshly published pick as possible raiders only', () => {
     const [message] = rosterMessages(
       roster({ team: [{ name: 'Fresh', class: 'Mage', spec: 'Frost', role: 'DPS', response: null }] }),

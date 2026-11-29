@@ -105,6 +105,9 @@ function describe(payload, { budgetRoles, total, possible }) {
 
 const ROLE_LABELS = { Tank: 'Tank', Healer: 'Healer', DPS: 'DPS' }
 
+/** Where a player answered, when it was the website rather than this post. */
+const viaText = (entry) => (entry.via === 'web' ? ' · via website' : '')
+
 /**
  * Picked players waiting to answer, then those who can't come; always at the bottom of the card,
  * each section set apart by a blank row so it doesn't run into the one above.
@@ -129,7 +132,7 @@ function answerFields({ possible, unavailable }, specEmojis) {
       spacerField(),
       ...listFields(
         `❌ Can’t attend (${unavailable.length})`,
-        unavailable.map((entry) => playerName(entry)),
+        unavailable.map((entry) => `${playerName(entry)}${viaText(entry)}`),
         { joiner: ', ' },
       ),
     )
@@ -138,7 +141,7 @@ function answerFields({ possible, unavailable }, specEmojis) {
 
 function rosterFields({ roles, other }, standby, specEmojis) {
   const rosterLine = (entry) =>
-    `${entryLine(entry, { specEmojis, showSpec: false })}${entry.response === 'tentative' ? ' · tentative' : ''}`
+    `${entryLine(entry, { specEmojis, showSpec: false })}${entry.response === 'tentative' ? ' · tentative' : ''}${viaText(entry)}`
   const standbyGroups = displayRoles(
     SIGNUP_ROLES.map((role) => ({
       role,
