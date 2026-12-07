@@ -73,6 +73,50 @@ async function request(body) {
 }
 
 describe('raid command boundary', () => {
+  it.each([true, false])(
+    'shows the private Update Roster button only for a current officer role (%s)',
+    async (allowed) => {
+      const work = [],
+        followup = vi.fn()
+      const payload = {
+        ...command('roster'),
+        member: { user: { id: USER }, roles: allowed ? ['823456789012345678'] : [] },
+      }
+      const data = overview([event({ published: true, roster: [] })], { officer: true })
+      const rpc = vi.fn(async (name) => {
+        if (name === 'discord_raid_overview') return data
+        if (name === 'discord_roster_control')
+          return allowed ? { outcome: 'ok', deliveryId: data.guildId, version: 2 } : { outcome: 'forbidden' }
+        return {}
+      })
+      const response = await handleDiscordInteraction(await request(payload), {
+        publicKey,
+        applicationId: APP,
+        now: NOW,
+        appUrl: APP_URL,
+        rpc,
+        followup,
+        schedule: (promise) => work.push(promise),
+      })
+      expect(await response.json()).toEqual({ type: 5, data: { flags: 64 } })
+      await Promise.all(work)
+      expect(rpc).toHaveBeenCalledWith('discord_roster_control', {
+        p_guild_id: data.guildId,
+        p_week: data.raids[0].week,
+        p_raid_id: data.raids[0].raidId,
+        p_discord_id: USER,
+        p_discord_guild_id: SERVER,
+        p_role_ids: payload.member.roles,
+      })
+      const message = followup.mock.calls[0][1]
+      if (allowed)
+        expect(message.components[0].components[0]).toMatchObject({
+          label: 'Update Roster',
+          custom_id: `wtu:${data.guildId}:2`,
+        })
+      else expect(message.components).toEqual([])
+    },
+  )
   it('accepts only server commands with signed membership identity and known options', () => {
     expect(parseRaidCommand(command('upcoming', [{ name: 'page', type: 4, value: 2 }]))).toEqual({
       name: 'upcoming',
