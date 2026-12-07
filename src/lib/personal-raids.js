@@ -7,7 +7,7 @@ import {
   templateNeedsReview,
 } from './availability-template.js'
 import { own } from './ids.js'
-import { charactersOf } from './model.js'
+import { charactersOf, rosterCharacter } from './model.js'
 import { formatMonthDay } from './time.js'
 
 /** Only a published snapshot is a promise to players; draft edits never change this list. */
@@ -29,9 +29,7 @@ export function personalRaids(state, memberId, now = Date.now()) {
             raid,
             plan,
             assignment: assignment ?? null,
-            character: assignment
-              ? (state.characters.find((c) => c.id === assignment.characterId) ?? null)
-              : null,
+            character: assignment ? (rosterCharacter(state, weekIso, assignment, raid.id) ?? null) : null,
             session: { start: plan.start, end },
           },
         ]

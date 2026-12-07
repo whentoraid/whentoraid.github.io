@@ -160,15 +160,15 @@ insert into public.characters(guild_id,id,member_id,name,realm,class,spec,role,m
 select is(public.respond_to_discord_raid('766666666666666668','611111111111111111',
   '744444444444444444','733333333333333333','755555555555555555',
   (select (job->>'id')::uuid from t),1,'confirmed') ->> 'outcome',
-  'standby', 'an off-roster Confirm offers the player as standby');
-select is((select character_id from public.raid_standby where guild_id=(select guild from t)
-  and member_id='m-officer'), 'c-officer', 'the backup character is saved');
+  'saved', 'an off-roster Confirm joins the live roster');
+select is((select character_id from public.raid_signups where guild_id=(select guild from t)
+  and member_id='m-officer'), 'c-officer', 'the joining character is saved');
 select is((select count(*)::int from public.raid_responses where guild_id=(select guild from t)),
-  1, 'standby does not create a published-roster confirmation');
+  2, 'joining records a published-roster confirmation');
 update t set job=public.claim_discord_delivery((select guild from t));
 select is(jsonb_array_length(public.raid_roster_live_payload(
-  (select (job->>'id')::uuid from t),(select (job->>'lease_token')::uuid from t))->'standby'),
-  1, 'the refreshed Discord roster includes the backup');
+  (select (job->>'id')::uuid from t),(select (job->>'lease_token')::uuid from t))->'team'),
+  2, 'the refreshed Discord roster includes the joining player');
 select is(public.raid_roster_live_payload(
   (select (job->>'id')::uuid from t),(select (job->>'lease_token')::uuid from t))->'team'->0->>'response',
   'confirmed', 'the refreshed Discord roster marks the published confirmation');
@@ -183,7 +183,7 @@ select is(public.respond_to_discord_raid('766666666666666667', '6222222222222222
   '744444444444444444', '733333333333333333', '755555555555555555',
   (select (job->>'id')::uuid from t), 1, 'tentative') ->> 'outcome',
   'saved', 'a rostered player can answer tentative from Discord');
-select is((select status from public.raid_responses where guild_id = (select guild from t)), 'tentative',
+select is((select status from public.raid_responses where guild_id = (select guild from t) and member_id='m-player'), 'tentative',
   'the Discord tentative response replaces the earlier confirmation');
 select public.finish_discord_delivery((select (job->>'id')::uuid from t),
   (select (job->>'lease_token')::uuid from t),(select (job->>'version')::bigint from t));

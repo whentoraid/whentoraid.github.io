@@ -62,7 +62,9 @@ function snapshot(state, plan) {
 export function hasDraftChanges(state, plan) {
   const published = getWeek(state, state.currentWeek).plan?.published
   if (!published) return true
-  const { publishedAt: _time, ...saved } = published
+  const { publishedAt: _time, suggestedTeam, ...saved } = published
+  // Member signup changes update the live team without creating officer draft edits.
+  if (suggestedTeam) saved.team = suggestedTeam
   return stableJson(snapshot(state, plan)) !== stableJson(saved)
 }
 

@@ -268,7 +268,7 @@ export function rosterReply(result, args = {}, appUrl) {
       ...(c.role ? { description: c.role } : {}),
     }))
     return {
-      content: 'You are not on the published roster. Which character could you bring as a backup?',
+      content: 'Which character are you bringing to this raid?',
       components: [
         {
           type: ACTION_ROW,
@@ -276,7 +276,7 @@ export function rosterReply(result, args = {}, appUrl) {
             {
               type: STRING_SELECT,
               custom_id: `wtb:${args.p_delivery_id}:${args.p_message_id}:${args.p_version}`,
-              placeholder: 'Choose a backup character',
+              placeholder: 'Choose a character',
               options,
             },
           ],
@@ -296,6 +296,11 @@ export function rosterReply(result, args = {}, appUrl) {
     return {
       content: 'That character is no longer available. Press Confirm again to choose another.',
       components: [],
+    }
+  if (result?.outcome === 'saved' && result.status !== 'unavailable' && result.specs?.length)
+    return {
+      content: `${outcomeMessage(result)} Playing as ${result.character} · ${result.spec} · ${result.role}.`,
+      components: specMenu(result, args),
     }
   return outcomeMessage(result)
 }

@@ -173,7 +173,7 @@ describe('signed Discord responses', () => {
     expect(signup.content).toContain('press **Late** again')
     expect(signup.components[0].components[0].label).toBe('Log in to WhenToRaid')
   })
-  it('binds a private standby character choice to the signed post', () => {
+  it('binds a joining player’s character choice to the signed post', () => {
     const args = { p_delivery_id: JOB, p_message_id: MESSAGE, p_version: 2 }
     const message = rosterReply(
       {
@@ -183,6 +183,7 @@ describe('signed Discord responses', () => {
       args,
     )
     expect(message.components[0].components[0].custom_id).toBe(`wtb:${JOB}:${MESSAGE}:2`)
+    expect(message.content).toBe('Which character are you bringing to this raid?')
     expect(
       parseStandbyChoice(
         click({
@@ -198,6 +199,27 @@ describe('signed Discord responses', () => {
       p_character_id: 'c-main',
     })
     expect(rosterReply({ outcome: 'standby', raidName: 'Raid', character: 'Oak' })).toMatch(/backup/)
+  })
+  it('lets a confirmed player change from Shadow to Discipline on the roster itself', () => {
+    const message = rosterReply(
+      {
+        outcome: 'saved',
+        status: 'confirmed',
+        raidName: 'Ten',
+        character: 'Priest',
+        spec: 'Shadow',
+        role: 'DPS',
+        specs: [
+          { spec: 'Shadow', role: 'DPS' },
+          { spec: 'Discipline', role: 'Healer' },
+        ],
+      },
+      { p_delivery_id: JOB, p_message_id: MESSAGE },
+    )
+    expect(message.content).toContain('Priest · Shadow · DPS')
+    const menu = message.components[0].components[0]
+    expect(menu.custom_id).toBe(`wtp:${JOB}:${MESSAGE}`)
+    expect(menu.options).toContainEqual({ label: 'Discipline · Healer', value: 'Discipline|Healer' })
   })
   it('replaces the private standby picker after a character is saved', async () => {
     const work = []

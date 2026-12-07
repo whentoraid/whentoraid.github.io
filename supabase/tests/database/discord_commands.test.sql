@@ -75,23 +75,23 @@ select guild_id,week,raid_id,'m-2','1',public.raid_assignment(published,'m-2'),'
 from public.plans where guild_id = '00000000-0000-0000-0000-00000000c001' and raid_id = 'raid-10';
 select is(pg_temp.raid() -> 'mine' ->> 'rostered', 'true', 'published assignments are distinguished from signups');
 select is(pg_temp.raid() -> 'mine' ->> 'response', 'confirmed', 'the player sees their valid confirmation');
-select is(pg_temp.raid() -> 'roster' -> 1 ->> 'name', 'Tank 2', 'published roster names come from the selected characters');
-select is(pg_temp.raid() -> 'roster' -> 1 ->> 'role', 'DPS', 'the published assignment overrides the saved character role');
+select is((select e->>'name' from jsonb_array_elements(pg_temp.raid()->'roster') e where e->>'memberId'='m-2'), 'Tank 2', 'published roster names come from the selected characters');
+select is((select e->>'role' from jsonb_array_elements(pg_temp.raid()->'roster') e where e->>'memberId'='m-2'), 'DPS', 'the raid signup role overrides the saved character role');
 select ok(not (pg_temp.raid() -> 'roster' -> 1 ? 'response'), 'another player cannot read individual roster confirmations');
-select is(pg_temp.raid('820000000000000001') ->> 'confirmed', '1', 'officers see confirmed assignments');
-select is(pg_temp.raid('820000000000000001') ->> 'unconfirmed', '1', 'officers see unanswered assignments');
-select is(pg_temp.raid('820000000000000001') -> 'rosterCounts', '[1,0,1]'::jsonb, 'published role counts expose a healer shortage');
+select is(pg_temp.raid('820000000000000001') ->> 'confirmed', '2', 'officers see signups and confirmations together');
+select is(pg_temp.raid('820000000000000001') ->> 'unconfirmed', '0', 'existing signups have already answered');
+select is(pg_temp.raid('820000000000000001') -> 'rosterCounts', '[2,0,1]'::jsonb, 'role counts include joining players and expose a healer shortage');
 update public.raid_responses set status = 'tentative'
 where guild_id = '00000000-0000-0000-0000-00000000c001' and member_id = 'm-2';
 select is(pg_temp.raid() -> 'mine' ->> 'response', 'tentative', 'the player sees their tentative response');
 select ok(not (pg_temp.raid() ? 'tentative'), 'tentative confirmation totals stay officer-only');
-select is(pg_temp.raid('820000000000000001') ->> 'tentative', '1', 'officers see tentative assignments separately');
-select is(pg_temp.raid('820000000000000001') ->> 'confirmed', '0', 'tentative is not a confirmation');
-select is(pg_temp.raid('820000000000000001') ->> 'unconfirmed', '1', 'tentative is not an unanswered response');
+select is(pg_temp.raid('820000000000000001') ->> 'tentative', '2', 'officers see tentative signups and responses together');
+select is(pg_temp.raid('820000000000000001') ->> 'confirmed', '1', 'tentative is not a confirmation');
+select is(pg_temp.raid('820000000000000001') ->> 'unconfirmed', '0', 'tentative is not an unanswered response');
 update public.plans set published = jsonb_set(published,'{team,1,role}','"Healer"')
 where guild_id = '00000000-0000-0000-0000-00000000c001' and raid_id = 'raid-10';
 select is(pg_temp.raid() -> 'mine' ->> 'response', null, 'an old confirmation is invalid after the assignment changes');
-select is(pg_temp.raid('820000000000000001') ->> 'unconfirmed', '2', 'a stale answer counts as awaiting confirmation');
+select is(pg_temp.raid('820000000000000001') ->> 'unconfirmed', '1', 'a stale answer counts as awaiting confirmation');
 
 -- Reconnecting a channel must not link old messages, even when the raid stays public.
 update public.guild_discord set channel_id = '830000000000000009' where guild_id = '00000000-0000-0000-0000-00000000c001';

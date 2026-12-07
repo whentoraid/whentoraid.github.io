@@ -127,6 +127,9 @@ export function raidCharacter(checkin, character, raidId) {
 /** A roster entry's character as it plays in that raid (see raidCharacter), or undefined if removed. */
 export function rosterCharacter(state, weekIso, entry, raidId = state.currentRaidId) {
   const character = characterById(state, entry.characterId)
+  // Online published entries carry the current signup spec, including players joining in Discord
+  // who have not filled in a weekly check-in.
+  if (character && entry.spec) return { ...character, spec: entry.spec, role: entry.role }
   return character && raidCharacter(getCheckin(state, weekIso, entry.memberId), character, raidId)
 }
 
