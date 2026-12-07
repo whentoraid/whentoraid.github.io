@@ -37,9 +37,10 @@ insert into public.plans (guild_id, week, raid_id, start, team, locked, attendan
     jsonb_build_object('start', start_ms, 'end', start_ms + 10800000, 'publishedAt', 1000, 'day', 1,
       'startSlot', 2, 'raidName', '20-player Raid', 'targets', '[2,4,14]'::jsonb,
       'team', '[{"memberId": "m-ash", "characterId": "c-ash", "role": "DPS"}]'::jsonb) from t;
+insert into public.guild_discord (guild_id,channel_id) select guild,'844444444444444444' from t;
 insert into public.discord_deliveries (guild_id, delivery_key, week, raid_id, kind, payload, webhook_fingerprint,
     message_ids, status)
-  select guild, 'roster:' || week || ':raid-20', week, 'raid-20', 'roster', '{}', 'bot', '["855555555555555555"]', 'sent'
+  select guild, 'roster:' || week || ':raid-20', week, 'raid-20', 'roster', '{}', md5('bot:844444444444444444'), '["855555555555555555"]', 'sent'
   from t;
 update t set job = (select id from public.discord_deliveries where guild_id = (select guild from t));
 

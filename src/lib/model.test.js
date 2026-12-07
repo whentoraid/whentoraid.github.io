@@ -8,6 +8,7 @@ import {
   preferredCharacter,
   pruneOldWeeks,
   raidCharacter,
+  rosterCharacter,
   retireCharacter,
   setMainCharacter,
   setPlan,
@@ -144,6 +145,19 @@ describe('character management', () => {
 })
 
 describe('a spec chosen at Discord sign-up', () => {
+  test('a published signup carries its spec even without a weekly check-in', () => {
+    const state = createSeedState()
+    const character = state.characters.find((entry) => entry.class === 'Priest')
+    const entry = {
+      memberId: character.memberId,
+      characterId: character.id,
+      spec: 'Discipline',
+      role: 'Healer',
+    }
+    expect(rosterCharacter(state, SEED_WEEK, entry)).toMatchObject({ spec: 'Discipline', role: 'Healer' })
+    expect(characterById(state, character.id)).toBe(character)
+  })
+
   /** The check-in a Discord sign-up writes: m0 brings c0a to the current raid as a Feral tank. */
   function signedAs(state, choice) {
     const checkin = getCheckin(state, SEED_WEEK, 'm0')

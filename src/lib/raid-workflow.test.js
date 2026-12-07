@@ -37,6 +37,16 @@ function publish(state) {
 }
 
 describe('publishing', () => {
+  test('live signup changes are not mistaken for officer draft edits', () => {
+    const { state } = publish(drafted())
+    const published = getWeek(state, SEED_WEEK).plan.published
+    published.suggestedTeam = published.team
+    published.team = published.team.map((entry, i) => (i === 0 ? { ...entry, role: 'Healer' } : entry))
+    expect(hasDraftChanges(state, plannerContext(state).plan)).toBe(false)
+    const plan = plannerContext(state).plan
+    expect(hasDraftChanges(state, { ...plan, team: plan.team.slice(1) })).toBe(true)
+  })
+
   test('freezes a snapshot that later draft edits do not change', () => {
     const { state, error } = publish(drafted())
     expect(error).toBeUndefined()

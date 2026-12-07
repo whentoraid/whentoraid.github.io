@@ -27,7 +27,8 @@ import { createSeedState, SEED_WEEK } from '../src/lib/seed.js'
 import { addDays, daysBetween, mondayOf, todayIso } from '../src/lib/time.js'
 import { discordId, signedInPlayer } from './setup.js'
 
-const THIS_WEEK = mondayOf(todayIso('UTC'))
+// Match the database's guild-local week, including Sunday evening when UTC is already Monday.
+const THIS_WEEK = mondayOf(todayIso(createSeedState().guild.timezone))
 const SINCE = addDays(THIS_WEEK, -7 * 12)
 
 async function save(client, guildId, before, after) {
