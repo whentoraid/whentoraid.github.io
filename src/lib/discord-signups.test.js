@@ -636,7 +636,7 @@ describe('the delivery worker', () => {
     })
   })
 
-  it('delivers roster spec icons together with all four response controls', async () => {
+  it('delivers roster spec icons together with the three public response controls', async () => {
     const { rpc, fetchFn } = worker(
       claimed({
         kind: 'roster',
@@ -665,7 +665,6 @@ describe('the delivery worker', () => {
       'Confirm',
       'Tentative',
       "Can't attend",
-      'View roster',
     ])
     expect(body.allowed_mentions).toEqual({ parse: [], users: [] })
   })

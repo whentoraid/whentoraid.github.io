@@ -239,7 +239,8 @@ export function raidCommandReply(command, data, appUrl) {
         '`/raid characters` — add your characters, choose your main, or delete one. Or press **My characters** on a signup or roster post.',
         '`/raid availability` — set the days and times you can usually raid, so officers can plan around you. Or press **My availability** on a signup or roster post.',
         'Use **Sign up**, **Late**, **Tentative**, or **Absent** on a signup post. Pick your character, then change spec for that raid if needed. New players add their character right there.',
-        'A signup is provisional. Officers publish the final roster. **Confirm** on its post confirms your roster place, or offers you as a backup if you are not rostered.',
+        '**Confirm** joins the published roster with your chosen character. You can change spec as plans change.',
+        'Discord officers can use **Update Roster** in their private `/raid roster` reply to refresh saved answers and recover missed confirmations.',
         'Times display in your Discord timezone. These command replies are visible only to you.',
       ].join('\n'),
     )

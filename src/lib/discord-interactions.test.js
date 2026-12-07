@@ -4,6 +4,7 @@ import { Buffer } from 'node:buffer'
 import { webcrypto } from 'node:crypto'
 import {
   handleDiscordInteraction,
+  parseRosterUpdate,
   parseStandbyChoice,
   rosterComponents,
   rosterReply,
@@ -256,26 +257,70 @@ describe('signed Discord responses', () => {
     expect(refresh).toHaveBeenCalledWith(JOB)
   })
 })
+describe('private officer roster updates', () => {
+  const officerClick = () =>
+    click({
+      member: { user: { id: USER }, roles: ['723456789012345678'] },
+      message: { id: MESSAGE, author: { id: APP, bot: true }, flags: 64 },
+      data: { component_type: 2, custom_id: `wtu:${JOB}:2` },
+    })
+  it('accepts only private bot controls and takes officer roles from the signed member', () => {
+    expect(parseRosterUpdate(officerClick(), APP)).toMatchObject({
+      p_discord_id: USER,
+      p_delivery_id: JOB,
+      p_version: 2,
+      p_role_ids: ['723456789012345678'],
+    })
+    for (const payload of [
+      { ...officerClick(), message: { id: MESSAGE, author: { id: APP }, flags: 0 } },
+      { ...officerClick(), message: { id: MESSAGE, author: { id: USER }, flags: 64 } },
+      { ...officerClick(), member: null },
+      { ...officerClick(), data: { component_type: 2, custom_id: `wtu:${JOB}:oops` } },
+    ])
+      expect(parseRosterUpdate(payload, APP)).toBeNull()
+  })
+  it.each([
+    ['updated', 'sent', /Recovered 2 missed confirmations/],
+    ['updated', 'retrying', /queued to refresh/],
+    ['forbidden', null, /Only members with a configured Discord officer role/],
+    ['stale', null, /roster changed/i],
+    ['duplicate', null, /already processed/],
+  ])('handles %s with refresh status %s privately', async (outcome, status, notice) => {
+    const work = [],
+      followup = vi.fn(),
+      refresh = vi.fn().mockResolvedValue([{ id: JOB, status }])
+    const rpc = vi.fn().mockResolvedValue({ outcome, guildId: JOB, recovered: 2, confirmed: 7 })
+    const response = await handleDiscordInteraction(await signed(officerClick()), {
+      publicKey,
+      applicationId: APP,
+      now: NOW,
+      rpc,
+      followup,
+      refresh,
+      schedule: (promise) => work.push(promise),
+    })
+    expect(await response.json()).toEqual({ type: 5, data: { flags: 64 } })
+    await Promise.all(work)
+    expect(rpc).toHaveBeenCalledWith('update_roster_from_discord', parseRosterUpdate(officerClick(), APP))
+    expect(rpc.mock.calls.some(([name]) => name === 'respond_to_discord_raid')).toBe(false)
+    expect(followup).toHaveBeenCalledWith(expect.any(Object), expect.stringMatching(notice))
+    expect(refresh).toHaveBeenCalledTimes(outcome === 'updated' ? 1 : 0)
+  })
+})
+
 describe('application-authored roster posts', () => {
   const job = { id: JOB, version: 2, guild_id: JOB, week: '2026-10-12', raid_id: 'raid-20', payload: {} }
-  it('binds response buttons to delivery version and adds a guild-aware published roster link', () => {
+  it('keeps public response buttons and omits both View Roster and officer update controls', () => {
     const [row, shortcuts] = rosterComponents(job, 'https://whentoraid.example/app/')
     expect(shortcuts.components.map((c) => [c.label, c.custom_id])).toEqual([
       ['My characters', 'wtv:characters'],
       ['My availability', 'wtv:availability'],
     ])
-    expect(row.components.map((c) => c.label)).toEqual([
-      'Confirm',
-      'Tentative',
-      "Can't attend",
-      'View roster',
-    ])
+    expect(row.components.map((c) => c.label)).toEqual(['Confirm', 'Tentative', "Can't attend"])
     expect(row.components[1]).toMatchObject({ style: 2, custom_id: `wtr:${JOB}:2:tentative` })
     expect(row.components[0].custom_id).toBe(`wtr:${JOB}:2:confirmed`)
     expect(row.components[0].custom_id.length).toBeLessThanOrEqual(100)
-    expect(row.components[3].url).toBe(
-      `https://whentoraid.example/app/?guild=${JOB}#/published/2026-10-12/raid-20`,
-    )
+    expect(row.components).toHaveLength(3)
     expect(rosterComponents({ ...job, payload: { cancelled: true } }, 'https://whentoraid.example')).toEqual(
       [],
     )
@@ -306,7 +351,7 @@ describe('application-authored roster posts', () => {
     })
     expect(calls[0].url).toBe(`https://discord.com/api/v10/channels/${CHANNEL}/messages`)
     expect(calls[0].headers.Authorization).toBe('Bot server-secret')
-    expect(JSON.parse(calls[0].body).components[0].components).toHaveLength(4)
+    expect(JSON.parse(calls[0].body).components[0].components).toHaveLength(3)
     expect(calls[1].method).toBe('PATCH')
     expect(JSON.parse(calls[1].body)).toMatchObject({ components: [], allowed_mentions: { users: [] } })
     expect(checkpoint).toHaveBeenCalledWith([MESSAGE])

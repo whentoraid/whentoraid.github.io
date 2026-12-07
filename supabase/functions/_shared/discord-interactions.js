@@ -12,6 +12,7 @@
 import { parseRaidCommand, raidCommandReply } from './discord-commands.js'
 import { interactionJoinArgs } from './discord-join.js'
 import { loginFirstText } from './discord-login.js'
+import { handleRosterUpdate, rosterUpdateButton } from './discord-roster-update.js'
 import {
   characterForm,
   characterListReply,
@@ -33,6 +34,7 @@ const UUID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'
 const SIGNUP_STATUS = '(signed|late|tentative|absent)'
 /** `wtr:<delivery id>:<delivery version>:<status>`, at most 100 characters as Discord requires. */
 const CUSTOM_ID = new RegExp(`^wtr:${UUID}:(\\d{1,15}):(confirmed|tentative|unavailable)$`)
+const UPDATE_ROSTER_ID = new RegExp(`^wtu:${UUID}:(\\d{1,15})$`)
 /** `wtb:<delivery id>:<post message id>:<version>` on a private standby character menu. */
 const STANDBY_MENU_ID = new RegExp(`^wtb:${UUID}:(\\d{17,20}):(\\d{1,15})$`)
 /** `wts:<delivery id>:<status>` on a sign-up post. Not versioned: every sign-up edits the post. */
@@ -128,6 +130,21 @@ export function parseRosterClick(interaction, applicationId) {
     p_delivery_id: match[1],
     p_version: Number(match[2]),
     p_status: match[3],
+  }
+}
+
+/** Only private officer controls can request an update; current roles come from Discord's signature. */
+export function parseRosterUpdate(interaction, applicationId) {
+  const context = signedContext(interaction, applicationId)
+  if (!context || interaction.data?.component_type !== BUTTON || !(interaction.message.flags & EPHEMERAL))
+    return null
+  const match = UPDATE_ROSTER_ID.exec(interaction.data.custom_id ?? '')
+  if (!match) return null
+  return {
+    ...context,
+    p_delivery_id: match[1],
+    p_version: Number(match[2]),
+    p_role_ids: Array.isArray(interaction.member.roles) ? interaction.member.roles : [],
   }
 }
 
@@ -499,6 +516,22 @@ export async function handleDiscordInteraction(request, config) {
           else {
             const data = command.name === 'help' ? null : await rpc('discord_raid_overview', command.args)
             message = raidCommandReply(command, data, config.appUrl)
+            const raid = data?.raids?.[(command.raid ?? 1) - 1]
+            if (command.name === 'roster' && raid?.published && message.embeds?.length) {
+              try {
+                const control = await rpc('discord_roster_control', {
+                  p_guild_id: data.guildId,
+                  p_week: raid.week,
+                  p_raid_id: raid.raidId,
+                  p_discord_id: interaction.member.user.id,
+                  p_discord_guild_id: interaction.guild_id,
+                  p_role_ids: Array.isArray(interaction.member.roles) ? interaction.member.roles : [],
+                })
+                message.components = rosterUpdateButton(control)
+              } catch (error) {
+                log(`roster control ${interaction.id} failed: ${error.message}`)
+              }
+            }
           }
         } catch (error) {
           log(`command ${interaction.id} failed: ${error.message}`)
@@ -524,6 +557,11 @@ export async function handleDiscordInteraction(request, config) {
   if (availability)
     return reply(availabilityResponse(interaction, availability, { ...config, rpc, followup, log }))
   if (interaction.type !== COMPONENT) return reply({ error: 'Unsupported interaction.' }, 400)
+  const rosterUpdate = parseRosterUpdate(interaction, applicationId)
+  if (rosterUpdate) {
+    handleRosterUpdate(interaction, rosterUpdate, { ...config, rpc, followup, log })
+    return reply({ type: DEFERRED_MESSAGE, data: { flags: EPHEMERAL } })
+  }
   const signup = parseSignup(interaction, applicationId)
   if (signup)
     return handleSignup(interaction, 'signup_from_discord', signup, { ...config, rpc, followup, log })
@@ -783,7 +821,7 @@ export function parsePlayerView(interaction, applicationId) {
 }
 
 /**
- * Buttons for a bot-posted roster: respond, and open the published roster, then My characters and
+ * Buttons for a bot-posted roster: respond, then My characters and
  * My availability. The response buttons are bound to the delivery version, so presses on an
  * outdated post are refused rather than applied to a changed roster. Cancelled and withdrawn rosters
  * get no buttons.
@@ -798,7 +836,6 @@ export function rosterComponents(job, appUrl) {
     label: RESPONSE_LABELS[status],
     custom_id: `wtr:${job.id}:${job.version}:${status}`,
   })
-  const link = `${base.origin}${base.pathname}?guild=${job.guild_id}#/published/${job.week}/${job.raid_id}`
   return [
     {
       type: ACTION_ROW,
@@ -806,7 +843,6 @@ export function rosterComponents(job, appUrl) {
         button('confirmed', STYLE_SUCCESS),
         button('tentative', STYLE_SECONDARY),
         button('unavailable', STYLE_DANGER),
-        { type: BUTTON, style: STYLE_LINK, label: 'View roster', url: link },
       ],
     },
     playerViewRow(),
