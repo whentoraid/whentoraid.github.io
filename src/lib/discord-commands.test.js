@@ -31,7 +31,7 @@ const command = (name = 'next', options = []) => ({
   data: { name: 'raid', type: 1, options: [{ type: 1, name, options }] },
 })
 const event = (overrides = {}) => ({
-  week: '2026-10-12',
+  week: '2026-10-13',
   raidId: 'raid-20',
   raidName: 'Blackwing Lair',
   start: NOW + 86400000,
@@ -288,7 +288,7 @@ describe('raid command cards', () => {
     expect(textOf(after)).not.toContain('Signup bench')
     expect(textOf(after)).toContain(`https://discord.com/channels/${SERVER}/${CHANNEL}/723456789012345678`)
     expect(textOf(after)).toContain(
-      `?guild=00000000-0000-4000-8000-000000000001#/published/2026-10-12/raid-20`,
+      `?guild=00000000-0000-4000-8000-000000000001#/published/2026-10-13/raid-20`,
     )
   })
 
@@ -311,7 +311,7 @@ describe('raid command cards', () => {
     )
     expect(report).toContain('Published roster needs 1 tank, 1 healer')
     expect(report).toContain("1 confirmed · 1 tentative · 2 awaiting confirmation · 1 can't attend")
-    expect(report).toContain('#/planner/2026-10-12/raid-20')
+    expect(report).toContain('#/planner/2026-10-13/raid-20')
   })
 
   it('paginates without losing raids and filters mine before paging', () => {

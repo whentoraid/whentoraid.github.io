@@ -48,7 +48,7 @@ describe('personal raid dashboard', () => {
 
   test('distinguishes a usual schedule from a fresh weekly response', () => {
     const state = saveAvailabilityTemplate(createSeedState(), SEED_WEEK, 'm0', 0)
-    const next = setCurrentWeek(state, '2026-10-05')
+    const next = setCurrentWeek(state, '2026-10-06')
     expect(availabilitySource(next, next.currentWeek, 'm0')).toBe('Using usual schedule')
     expect(
       availabilitySource(
@@ -64,7 +64,7 @@ describe('personal raid dashboard', () => {
   })
 
   test('onboarding requires an active character and accepts an unavailable response', () => {
-    let state = { ...setCurrentWeek(createSeedState(), '2026-10-05'), weeks: {}, templates: {} }
+    let state = { ...setCurrentWeek(createSeedState(), '2026-10-06'), weeks: {}, templates: {} }
     state.characters = state.characters.map((c) => (c.memberId === 'm0' ? { ...c, retired: true } : c))
     expect(onboardingSteps(state, 'm0').map((step) => step.complete)).toEqual([true, false, false])
     state = markUnavailable(state, state.currentWeek, 'm0')
@@ -73,9 +73,9 @@ describe('personal raid dashboard', () => {
 
   test('setup stays complete in later weeks once the player has answered or saved a usual schedule', () => {
     const fresh = { ...createSeedState(), weeks: {}, templates: {} }
-    const availabilityDone = (state) => onboardingSteps(state, 'm0', '2026-10-19')[2].complete
+    const availabilityDone = (state) => onboardingSteps(state, 'm0', '2026-10-20')[2].complete
     expect(availabilityDone(fresh)).toBe(false)
-    expect(availabilityDone(markUnavailable(fresh, '2026-10-05', 'm0'))).toBe(true)
+    expect(availabilityDone(markUnavailable(fresh, '2026-10-06', 'm0'))).toBe(true)
     const seeded = { ...createSeedState(), templates: {} }
     const withSchedule = { ...saveAvailabilityTemplate(seeded, SEED_WEEK, 'm0', 0), weeks: {} }
     expect(availabilityDone(withSchedule)).toBe(true)

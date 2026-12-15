@@ -24,7 +24,7 @@ async function loadRaids(page) {
       team: [{ memberId: 'm0', characterId: 'c0a', role: 'Tank' }],
     },
   }
-  await page.clock.setFixedTime(new Date('2026-09-28T12:00:00Z'))
+  await page.clock.setFixedTime(new Date('2026-09-29T12:00:00Z'))
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('whentoraid-v3')) localStorage.setItem('whentoraid-v3', JSON.stringify(initial))
   }, state)
@@ -37,7 +37,7 @@ test('featured raid, list and weekly board keep each date unique and preserve an
   await loadRaids(page)
   const cards = page.locator('.raid-card')
   const featured = cards.first()
-  const nextWeek = page.locator('[data-raid-key="2026-10-05:raid-20"]')
+  const nextWeek = page.locator('[data-raid-key="2026-10-06:raid-20"]')
   await expect(cards).toHaveCount(4)
   await expect(page.locator('.raid-card.featured')).toHaveCount(1)
   await expect(featured.getByText('YOUR NEXT RAID', { exact: true })).toBeVisible()

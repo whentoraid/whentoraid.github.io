@@ -74,12 +74,12 @@ describe('closed check-in weeks', () => {
   })
 
   test('the schedule a template replaced covers only the weeks before it', () => {
-    const current = { fromWeek: '2026-10-12', slots: [1] }
-    const previous = { fromWeek: '2026-09-28', slots: [2] }
+    const current = { fromWeek: '2026-10-13', slots: [1] }
+    const previous = { fromWeek: '2026-09-29', slots: [2] }
     const template = { ...current, previous }
-    expect(templateFor(template, '2026-10-19')).toEqual(current)
-    expect(templateFor(template, '2026-10-05')).toEqual(previous)
-    expect(templateFor(template, '2026-09-21')).toBeNull()
+    expect(templateFor(template, '2026-10-20')).toEqual(current)
+    expect(templateFor(template, '2026-10-06')).toEqual(previous)
+    expect(templateFor(template, '2026-09-22')).toBeNull()
   })
 })
 

@@ -11,7 +11,7 @@ vi.mock('../lib/raid-responses.svelte.js', () => ({
 const responses = await import('../lib/raid-responses.svelte.js')
 const { default: RaidResponse } = await import('./RaidResponse.svelte')
 
-const item = { weekIso: '2026-10-19', raidId: 'raid-20', plan: { publishedAt: 1 } }
+const item = { weekIso: '2026-10-20', raidId: 'raid-20', plan: { publishedAt: 1 } }
 
 beforeEach(() => {
   vi.resetAllMocks()

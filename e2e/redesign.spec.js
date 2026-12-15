@@ -3,7 +3,7 @@ import { createSeedState, SEED_WEEK } from '../src/lib/seed.js'
 import { navigate } from './helpers.js'
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-09-28T12:00:00Z'))
+  await page.clock.setFixedTime(new Date('2026-09-29T12:00:00Z'))
   await page.addInitScript(
     (state) => localStorage.setItem('whentoraid-v3', JSON.stringify(state)),
     createSeedState(),
@@ -12,7 +12,10 @@ test.beforeEach(async ({ page }) => {
 
 test('the planner brings each task into view and tabs work from the keyboard', async ({ page, isMobile }) => {
   await page.goto('./#/planner')
-  const first = page.getByRole('button', { name: /TOP SUGGESTION/ })
+  const first = page
+    .getByRole('region', { name: 'Raid time options' })
+    .getByRole('button', { name: /roles filled/ })
+    .nth(0)
   expect((await first.boundingBox()).y).toBeLessThan(await page.evaluate(() => innerHeight))
   if (isMobile) await page.getByRole('tab', { name: /^Roster/ }).click()
   else {
@@ -38,7 +41,7 @@ test('collapsed days can be edited and copied without losing existing availabili
     (week) => JSON.parse(localStorage.getItem('whentoraid-v3')).weeks[week].checkins.m0,
     SEED_WEEK,
   )
-  await page.getByRole('combobox', { name: 'Copy Fri times to', exact: true }).selectOption('1')
+  await page.getByRole('combobox', { name: 'Copy Fri times to', exact: true }).selectOption('0')
   await page.getByRole('button', { name: 'Copy Fri times', exact: true }).click()
   await expect(page.getByText('Fri times added to Tue. Existing times were kept.')).toBeVisible()
   const copied = await page.evaluate(

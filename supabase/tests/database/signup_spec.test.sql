@@ -20,7 +20,7 @@ insert into public.characters (guild_id, id, member_id, name, realm, spec, class
   ('00000000-0000-0000-0000-00000000e001', 'c-war', 'm-tank', 'Bulwark', 'R', 'Protection', 'Warrior', 'Tank', true, 2);
 -- The raid starts in two days, so sign-ups are open whatever today is.
 insert into public.plans (guild_id, week, raid_id, start, team, locked, attendance, cancelled, published) values
-  ('00000000-0000-0000-0000-00000000e001', date_trunc('week', now() + interval '2 days')::date, 'raid-10',
+  ('00000000-0000-0000-0000-00000000e001', (date_trunc('week', (now() + interval '2 days') - interval '1 day')::date + 1), 'raid-10',
     (extract(epoch from date_trunc('hour', now()) + interval '2 days') * 1000)::bigint, '[]', '[]', '{}', false, null);
 insert into public.discord_deliveries (id, guild_id, delivery_key, week, raid_id, kind, payload, webhook_fingerprint, message_ids)
 select '00000000-0000-0000-0000-00000000e0d1', '00000000-0000-0000-0000-00000000e001',

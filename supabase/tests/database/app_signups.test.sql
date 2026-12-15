@@ -17,7 +17,7 @@ $$;
 -- Next week, so the raid has not started and the week's deadline (none set) cannot have passed.
 create temp table t (guild uuid, week date);
 grant select, insert, update on t to authenticated;
-insert into t (week) values (date_trunc('week', now() at time zone 'UTC')::date + 7);
+insert into t (week) values ((date_trunc('week', (now() at time zone 'UTC') - interval '1 day')::date + 1) + 7);
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000f1');
 update t set guild = public.create_guild(
   '{"name": "App sign-ups", "timezone": "UTC", "dayStartHour": 18, "slotsPerDay": 12,

@@ -19,7 +19,7 @@ const { app } = await import('../lib/app.svelte.js')
 const { createSeedState, SEED_WEEK } = await import('../lib/seed.js')
 const { toast } = await import('../lib/toast.svelte.js')
 const { default: RaidQuickAnswer } = await import('./RaidQuickAnswer.svelte')
-const NOW = Date.parse('2026-09-28T12:00:00Z')
+const NOW = Date.parse('2026-09-29T12:00:00Z')
 const row = (status = 'late') => ({
   raid_id: 'raid-20',
   member_id: 'm0',

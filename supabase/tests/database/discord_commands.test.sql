@@ -22,7 +22,7 @@ insert into public.guild_discord (guild_id, channel_id) values
   ('00000000-0000-0000-0000-00000000c001', '830000000000000001'),
   ('00000000-0000-0000-0000-00000000c002', '830000000000000002');
 
-create temp table clock as select date_trunc('week',now())::date as week,
+create temp table clock as select (date_trunc('week', (now()) - interval '1 day')::date + 1) as week,
   (extract(epoch from now() + interval '1 day') * 1000)::bigint as start;
 insert into public.plans (guild_id, week, raid_id, start, team, locked, attendance, cancelled)
 select '00000000-0000-0000-0000-00000000c001', week, raid, start, '[]', '[]', '{}', false
@@ -131,7 +131,7 @@ select lives_ok($$ select public.checkpoint_discord_delivery('00000000-0000-0000
   'a full named list can checkpoint all twelve continuation messages');
 select is((select jsonb_array_length(message_ids) from public.discord_deliveries where id = '00000000-0000-0000-0000-00000000cd01'), 12,
   'all continuation receipts are retained for updates and cleanup');
-select ok(not public.valid_discord_posts(jsonb_build_object('2026-10-12/raid-10',
+select ok(not public.valid_discord_posts(jsonb_build_object('2026-10-13/raid-10',
   (select jsonb_agg((840000000000000000::bigint + n)::text) from generate_series(1,21) n))), 'continuation receipts stay bounded');
 select * from finish();
 rollback;

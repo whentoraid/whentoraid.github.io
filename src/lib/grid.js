@@ -72,18 +72,18 @@ export function slotClock(weekIso, day, slot, grid, zone = grid.timezone) {
 /** "Tue 1:00 am": a slot's start, named by the day it falls on in `zone`. */
 export function formatSlotDay(weekIso, day, slot, grid, zone = grid.timezone) {
   const { minutes, dayShift } = slotClock(weekIso, day, slot, grid, zone)
-  return `${DAYS[(day + dayShift + DAYS.length) % DAYS.length]} ${formatClock(minutes)}`
+  return `${DAYS[(weekdayIndex(weekIso) + day + dayShift + DAYS.length) % DAYS.length]} ${formatClock(minutes)}`
 }
 
 /**
  * True when a clock change (in the guild's or the viewer's zone) makes some days' rows start at a
- * different time than Monday's. Row labels are Monday's times, so the week bar says so then.
+ * different time than the first day's. Row labels are the first day's times, so the week bar says so then.
  */
 export function rowLabelsVary(weekIso, grid, zone = grid.timezone) {
-  const monday = slotClock(weekIso, 0, 0, grid, zone)
+  const first = slotClock(weekIso, 0, 0, grid, zone)
   return DAYS.some((_, day) => {
     const clock = slotClock(weekIso, day, 0, grid, zone)
-    return clock.minutes !== monday.minutes || clock.dayShift !== monday.dayShift
+    return clock.minutes !== first.minutes || clock.dayShift !== first.dayShift
   })
 }
 

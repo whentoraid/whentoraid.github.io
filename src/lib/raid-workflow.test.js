@@ -138,7 +138,7 @@ describe('usual availability and raid preferences', () => {
     const zone = state.guild.timezone
     const original = getCheckin(state, SEED_WEEK, member).ranges
     expect(original.length).toBeGreaterThan(0)
-    const afterDst = getCheckin(state, '2026-11-09', member)
+    const afterDst = getCheckin(state, '2026-11-10', member)
     expect(afterDst.checkedIn).toBe(true)
     expect(afterDst.ranges.map((r) => wallTime(r.start, zone).minutes)).toEqual(
       original.map((r) => wallTime(r.start, zone).minutes),

@@ -309,7 +309,7 @@ describe('private officer roster updates', () => {
 })
 
 describe('application-authored roster posts', () => {
-  const job = { id: JOB, version: 2, guild_id: JOB, week: '2026-10-12', raid_id: 'raid-20', payload: {} }
+  const job = { id: JOB, version: 2, guild_id: JOB, week: '2026-10-13', raid_id: 'raid-20', payload: {} }
   it('keeps public response buttons and omits both View Roster and officer update controls', () => {
     const [row, shortcuts] = rosterComponents(job, 'https://whentoraid.example/app/')
     expect(shortcuts.components.map((c) => [c.label, c.custom_id])).toEqual([

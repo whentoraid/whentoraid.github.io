@@ -78,7 +78,7 @@ async function run(payload, rpcResult) {
 
 const payload = (overrides = {}) => ({
   guildId: GUILD,
-  week: '2026-10-26',
+  week: '2026-10-27',
   raidId: 'raid-20',
   guildName: 'Distracted Minds',
   raidName: '20-player Raid',
@@ -269,7 +269,7 @@ describe('sign-up posts', () => {
   })
 
   it('offers four sign-up buttons and a link, and none once the raid is closed or cancelled', () => {
-    const job = { id: JOB, guild_id: GUILD, week: '2026-10-26', raid_id: 'raid-20' }
+    const job = { id: JOB, guild_id: GUILD, week: '2026-10-27', raid_id: 'raid-20' }
     const [row, shortcuts] = signupComponents(job, payload(), 'https://whentoraid.example/app/')
     expect(shortcuts.components.map((c) => [c.label, c.custom_id])).toEqual([
       ['My characters', 'wtv:characters'],
@@ -285,7 +285,7 @@ describe('sign-up posts', () => {
     expect(row.components[0].custom_id).toBe(`wts:${JOB}:signed`)
     expect(row.components.slice(0, 4).map((c) => c.emoji.name)).toEqual(['✅', '⏰', '❔', '❌'])
     expect(row.components.at(-1).url).toBe(
-      `https://whentoraid.example/app/?guild=${GUILD}#/availability/2026-10-26`,
+      `https://whentoraid.example/app/?guild=${GUILD}#/availability/2026-10-27`,
     )
     expect(signupComponents(job, payload({ closed: true }), 'https://whentoraid.example')).toEqual([])
     expect(signupComponents(job, payload({ cancelled: true }), 'https://whentoraid.example')).toEqual([])
@@ -579,7 +579,7 @@ describe('the delivery worker', () => {
   const claimed = (overrides = {}) => ({
     id: JOB,
     guild_id: GUILD,
-    week: '2026-10-26',
+    week: '2026-10-27',
     raid_id: 'raid-20',
     kind: 'signup',
     action: 'post',

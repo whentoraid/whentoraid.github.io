@@ -40,7 +40,7 @@ select public.apply_guild_changes((select id from g), 0, jsonb_build_array(
       'name','Starfall','realm','Whitemane','spec','Frost','class','Mage','role','DPS',
       'main',true,'retired',false,'position',0))),
   jsonb_build_object('table','plans','kind','upsert','rows', jsonb_build_array(
-    jsonb_build_object('guild_id',(select id from g),'week','2026-10-05','raid_id','raid-20','start',1000,
+    jsonb_build_object('guild_id',(select id from g),'week','2026-10-06','raid_id','raid-20','start',1000,
       'team','[{"memberId":"m-player","characterId":"c-main","role":"DPS"}]'::jsonb,
       'locked','[]'::jsonb,'attendance','{}'::jsonb,'cancelled',false,
       'published','{"start":1000,"end":2000,"publishedAt":3000,"day":0,"startSlot":2,"raidName":"20-player Raid",
@@ -51,35 +51,35 @@ create temp table revision_before as select revision from public.guild_revisions
 grant select on revision_before to authenticated;
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b1');
-select lives_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'confirmed') $$,
+select lives_ok($$ select public.save_raid_response((select id from g), '2026-10-06', 'raid-20', '3000', 'confirmed') $$,
   'a rostered player confirms their place');
-select lives_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'tentative') $$,
+select lives_ok($$ select public.save_raid_response((select id from g), '2026-10-06', 'raid-20', '3000', 'tentative') $$,
   'a rostered player can change their response to tentative');
-select is((select status from public.get_raid_responses((select id from g), '2026-10-05', 'raid-20')),
+select is((select status from public.get_raid_responses((select id from g), '2026-10-06', 'raid-20')),
   'tentative', 'tentative persists as its own response status');
-select lives_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'unavailable', ' Sick ') $$,
+select lives_ok($$ select public.save_raid_response((select id from g), '2026-10-06', 'raid-20', '3000', 'unavailable', ' Sick ') $$,
   'and can change it to a late problem');
-select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '2999', 'confirmed') $$,
+select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-06', 'raid-20', '2999', 'confirmed') $$,
   'PT409', null, 'a response to an earlier publication is refused');
-select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'maybe') $$,
+select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-06', 'raid-20', '3000', 'maybe') $$,
   '22023', null, 'only known statuses are accepted');
-select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'unavailable', repeat('x', 501)) $$,
+select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-06', 'raid-20', '3000', 'unavailable', repeat('x', 501)) $$,
   '22023', null, 'notes are limited to 500 characters');
-select is((select status || ':' || note from public.get_raid_responses((select id from g), '2026-10-05', 'raid-20')),
+select is((select status || ':' || note from public.get_raid_responses((select id from g), '2026-10-06', 'raid-20')),
   'unavailable:Sick', 'the player reads back their own trimmed response');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000c1');
-select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'confirmed') $$,
+select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-06', 'raid-20', '3000', 'confirmed') $$,
   '42501', null, 'a benched player cannot respond');
-select is((select count(*)::int from public.get_raid_responses((select id from g), '2026-10-05', 'raid-20')), 0,
+select is((select count(*)::int from public.get_raid_responses((select id from g), '2026-10-06', 'raid-20')), 0,
   'other players cannot read someone else''s note');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
-select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '3000', 'confirmed') $$,
+select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-06', 'raid-20', '3000', 'confirmed') $$,
   '42501', null, 'outsiders cannot respond');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
-select is((select count(*)::int from public.get_raid_responses((select id from g), '2026-10-05', 'raid-20')), 1,
+select is((select count(*)::int from public.get_raid_responses((select id from g), '2026-10-06', 'raid-20')), 1,
   'officers read every response');
 select is((select revision from public.guild_revisions where guild_id = (select id from g)),
   (select revision from revision_before), 'responding does not bump the guild revision');
@@ -87,35 +87,35 @@ select is((select revision from public.guild_revisions where guild_id = (select 
 -- Republishing with the player's assignment unchanged keeps their answer; a new time does not.
 select public.apply_guild_changes((select id from g), (select revision from revision_before), jsonb_build_array(
   jsonb_build_object('table','plans','kind','upsert','rows', jsonb_build_array(
-    jsonb_build_object('guild_id',(select id from g),'week','2026-10-05','raid_id','raid-20','start',1000,
+    jsonb_build_object('guild_id',(select id from g),'week','2026-10-06','raid_id','raid-20','start',1000,
       'team','[{"memberId":"m-player","characterId":"c-main","role":"DPS"}]'::jsonb,
       'locked','[]'::jsonb,'attendance','{}'::jsonb,'cancelled',false,
       'published','{"start":1000,"end":2000,"publishedAt":4000,"day":0,"startSlot":2,"raidName":"20-player Raid",
         "team":[{"memberId":"m-player","characterId":"c-main","role":"DPS"}],"targets":[2,4,14]}'::jsonb)))
 ));
-select is((select count(*)::int from public.get_raid_responses((select id from g), '2026-10-05', 'raid-20')), 1,
+select is((select count(*)::int from public.get_raid_responses((select id from g), '2026-10-06', 'raid-20')), 1,
   'an unchanged assignment keeps its response after republishing');
 select public.apply_guild_changes((select id from g), (select revision from revision_before) + 1, jsonb_build_array(
   jsonb_build_object('table','plans','kind','upsert','rows', jsonb_build_array(
-    jsonb_build_object('guild_id',(select id from g),'week','2026-10-05','raid_id','raid-20','start',1000,
+    jsonb_build_object('guild_id',(select id from g),'week','2026-10-06','raid_id','raid-20','start',1000,
       'team','[{"memberId":"m-player","characterId":"c-main","role":"DPS"}]'::jsonb,
       'locked','[]'::jsonb,'attendance','{}'::jsonb,'cancelled',false,
       'published','{"start":1500,"end":2500,"publishedAt":5000,"day":0,"startSlot":2,"raidName":"20-player Raid",
         "team":[{"memberId":"m-player","characterId":"c-main","role":"DPS"}],"targets":[2,4,14]}'::jsonb)))
 ));
-select is((select count(*)::int from public.get_raid_responses((select id from g), '2026-10-05', 'raid-20')), 0,
+select is((select count(*)::int from public.get_raid_responses((select id from g), '2026-10-06', 'raid-20')), 0,
   'a new session time asks the player again');
 
 select public.apply_guild_changes((select id from g), (select revision from revision_before) + 2, jsonb_build_array(
   jsonb_build_object('table','plans','kind','upsert','rows', jsonb_build_array(
-    jsonb_build_object('guild_id',(select id from g),'week','2026-10-05','raid_id','raid-20','start',1000,
+    jsonb_build_object('guild_id',(select id from g),'week','2026-10-06','raid_id','raid-20','start',1000,
       'team','[{"memberId":"m-player","characterId":"c-main","role":"DPS"}]'::jsonb,
       'locked','[]'::jsonb,'attendance','{}'::jsonb,'cancelled',true,
       'published','{"start":1000,"end":2000,"publishedAt":3000,"day":0,"startSlot":2,"raidName":"20-player Raid",
         "team":[{"memberId":"m-player","characterId":"c-main","role":"DPS"}],"targets":[2,4,14]}'::jsonb)))
 ));
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b1');
-select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-05', 'raid-20', '5000', 'confirmed') $$,
+select throws_ok($$ select public.save_raid_response((select id from g), '2026-10-06', 'raid-20', '5000', 'confirmed') $$,
   'PT409', null, 'a cancelled raid takes no responses');
 
 reset role;

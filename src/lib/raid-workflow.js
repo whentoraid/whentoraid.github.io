@@ -2,7 +2,7 @@ import { conflicts, isAvailable } from './engine.js'
 import { clampStartSlot, slotWindow } from './grid.js'
 import { characterById, memberById, getCheckin, getWeek, setPlan, updateWeek } from './model.js'
 import { getRaid } from './raids.js'
-import { addDays, wallTime, weekdayIndex } from './time.js'
+import { addDays, dayOffset, wallTime, weekdayIndex } from './time.js'
 import { ROLES } from './constants.js'
 import { stableJson } from './remote/rows.js'
 
@@ -236,7 +236,9 @@ export function copyPreviousRoster(state) {
     state.guild,
   )
   const start =
-    current?.start ?? slotWindow(state.currentWeek, day, slot, raid.durationSlots, state.guild).start
+    current?.start ??
+    slotWindow(state.currentWeek, dayOffset(state.currentWeek, day), slot, raid.durationSlots, state.guild)
+      .start
   const team = []
   for (const entry of source.team) {
     const character = characterById(state, entry.characterId)

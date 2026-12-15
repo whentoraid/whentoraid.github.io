@@ -13,7 +13,7 @@ import { createSeedState, SEED_WEEK } from '../lib/seed.js'
 import { runToastAction, toast } from '../lib/toast.svelte.js'
 import Availability from './Availability.svelte'
 
-const NEW_WEEK = '2026-10-05'
+const NEW_WEEK = '2026-10-06'
 
 describe('Availability view', () => {
   beforeEach(() => {
@@ -93,7 +93,7 @@ describe('Availability view', () => {
   test('a day header fills an empty day, and clears a day that has any times', async () => {
     render(Availability)
     await fireEvent.click(screen.getByRole('button', { name: 'Paint grid' }))
-    const wednesday = slotWindow(NEW_WEEK, 2, 0, app.data.guild.slotsPerDay, app.data.guild)
+    const wednesday = slotWindow(NEW_WEEK, 1, 0, app.data.guild.slotsPerDay, app.data.guild)
 
     await fireEvent.click(screen.getByRole('button', { name: 'Mark Wed available' }))
     expect(getCheckin(app.data, NEW_WEEK, 'm0')).toMatchObject({ checkedIn: true, ranges: [wednesday] })
@@ -107,7 +107,7 @@ describe('Availability view', () => {
     render(Availability)
     await fireEvent.click(screen.getByRole('button', { name: 'Paint grid' }))
     const before = getCheckin(app.data, SEED_WEEK, 'm0').ranges
-    const friday = slotWindow(SEED_WEEK, 4, 0, app.data.guild.slotsPerDay, app.data.guild)
+    const friday = slotWindow(SEED_WEEK, 3, 0, app.data.guild.slotsPerDay, app.data.guild)
     expect(before.some((r) => r.start < friday.end && r.end > friday.start)).toBe(true)
 
     await fireEvent.click(screen.getByRole('button', { name: 'Mark Fri unavailable' }))
@@ -140,7 +140,7 @@ describe('Availability view', () => {
   test('the time range editor adds an exact interval and unavailable can be undone', async () => {
     render(Availability)
     await fireEvent.click(screen.getByRole('button', { name: 'Enter times' }))
-    const interval = slotWindow(NEW_WEEK, 1, 10, 4, app.data.guild)
+    const interval = slotWindow(NEW_WEEK, 0, 10, 4, app.data.guild)
     await fireEvent.change(screen.getByLabelText('Tue from'), { target: { value: String(interval.start) } })
     await fireEvent.change(screen.getByLabelText('Tue until'), { target: { value: String(interval.end) } })
     await fireEvent.click(screen.getByRole('button', { name: 'Add times for Tue' }))

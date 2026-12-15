@@ -22,7 +22,7 @@ $$;
 create temp table t (guild uuid, week date, start_ms bigint, revision bigint, job jsonb);
 grant select, insert, update on t to authenticated, service_role;
 insert into t (week, start_ms) values (
-  date_trunc('week', now() at time zone 'America/Los_Angeles')::date + 7,
+  (date_trunc('week', (now() at time zone 'America/Los_Angeles') - interval '1 day')::date + 1) + 7,
   (extract(epoch from now() + interval '8 days') * 1000)::bigint);
 
 create function pg_temp.save(changes jsonb) returns void language plpgsql as $$
@@ -94,7 +94,7 @@ select is((select availability from public.checkins where guild_id = (select gui
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a2');
 select lives_ok($$ select pg_temp.save(pg_temp.settings(jsonb_build_object(
   'rules', '{"classLimits": {"Mage": 2}, "priority": "mains", "requiredUtilities": [{"id": "control", "name": "Control", "eligible": [{"class": "Mage", "spec": "Frost"}, {"class": "Warlock"}]}]}'::jsonb,
-  'series', '{"startDate": "2026-10-05", "endDate": "2027-10-04", "day": 1, "minutes": 1140, "timezone": "America/Los_Angeles", "exceptions": {"2026-10-12": {"cancelled": true}}, "changes": [{"fromWeek": "2026-11-02", "day": 2, "minutes": 1200}]}'::jsonb))) $$,
+  'series', '{"startDate": "2026-10-06", "endDate": "2027-10-04", "day": 1, "minutes": 1140, "timezone": "America/Los_Angeles", "exceptions": {"2026-10-13": {"cancelled": true}}, "changes": [{"fromWeek": "2026-11-03", "day": 2, "minutes": 1200}]}'::jsonb))) $$,
   'officers save composition rules and a weekly schedule');
 select throws_ok($$ select pg_temp.save(pg_temp.settings('{"rules": {"classLimits": {"Mage": 41}}}')) $$,
   '23514', null, 'a class limit above the raid size is refused');
@@ -102,17 +102,17 @@ select throws_ok($$ select pg_temp.save(pg_temp.settings('{"rules": {"requiredUt
   '23514', null, 'a specialization of another class is refused');
 select throws_ok($$ select pg_temp.save(pg_temp.settings('{"rules": {"priority": "gear"}}')) $$,
   '23514', null, 'an unknown roster priority is refused');
-select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-05", "endDate": "2027-11-09", "day": 0, "minutes": 1140, "timezone": "America/Los_Angeles"}}')) $$,
+select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-06", "endDate": "2027-11-09", "day": 0, "minutes": 1140, "timezone": "America/Los_Angeles"}}')) $$,
   '23514', null, 'a schedule longer than a year is refused');
-select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-05", "endDate": "2026-11-09", "day": 0, "minutes": 1141, "timezone": "America/Los_Angeles"}}')) $$,
+select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-06", "endDate": "2026-11-09", "day": 0, "minutes": 1141, "timezone": "America/Los_Angeles"}}')) $$,
   '23514', null, 'a start time off the half hour is refused');
-select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-05", "endDate": "2026-11-09", "day": 0, "minutes": 1140, "timezone": "America/Los_Angeles", "exceptions": {"2026-10-06": {"cancelled": true}}}}')) $$,
+select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-06", "endDate": "2026-11-09", "day": 0, "minutes": 1140, "timezone": "America/Los_Angeles", "exceptions": {"2026-10-07": {"cancelled": true}}}}')) $$,
   '23514', null, 'an exception that is not a week is refused');
 select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"timezone": "America/Los_Angeles"}}')) $$,
   '23514', null, 'a schedule without dates or a time is refused');
-select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-05", "endDate": "2026-11-09", "day": 0, "minutes": 1140, "timezone": "America/Los_Angeles", "changes": [{"day": 1, "minutes": 60}]}}')) $$,
+select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-06", "endDate": "2026-11-09", "day": 0, "minutes": 1140, "timezone": "America/Los_Angeles", "changes": [{"day": 1, "minutes": 60}]}}')) $$,
   '23514', null, 'a schedule change without a starting week is refused');
-select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-05", "endDate": "2026-11-09", "day": 0, "minutes": 1140, "timezone": "America/Los_Angeles", "exceptions": {"2026-10-12": {"day": 1}}}}')) $$,
+select throws_ok($$ select pg_temp.save(pg_temp.settings('{"series": {"startDate": "2026-10-06", "endDate": "2026-11-09", "day": 0, "minutes": 1140, "timezone": "America/Los_Angeles", "exceptions": {"2026-10-13": {"day": 1}}}}')) $$,
   '23514', null, 'a moved week without a time is refused');
 select throws_ok($$ select pg_temp.save(pg_temp.settings('{"rules": {"requiredUtilities": [{"name": "X", "eligible": [{"class": "Mage"}]}]}}')) $$,
   '23514', null, 'a required utility without an identifier is refused');

@@ -6,7 +6,7 @@ import { DEFAULT_DURATION_SLOTS, DEFAULT_TARGETS } from './setup.js'
 import { DEFAULT_RAID_ID, defaultRaids } from './raids.js'
 
 /** Sample guild used as the fixture in tests. It is not offered in the app. */
-export const SEED_WEEK = '2026-09-28'
+export const SEED_WEEK = '2026-09-29'
 
 const NAMES = [
   'Adam',
@@ -134,7 +134,7 @@ function seedRanges(index) {
   let ranges = []
   for (let day = 0; day < 7; day++) {
     for (let slot = 0; slot < EVENING_SLOTS; slot++) {
-      if (isFreeInEvening(index, day, slot)) {
+      if (isFreeInEvening(index, (day + 1) % 7, slot)) {
         ranges = addInterval(ranges, slotWindow(SEED_WEEK, day, EVENING_FIRST_SLOT + slot, 1, GUILD))
       }
     }

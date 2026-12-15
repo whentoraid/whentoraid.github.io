@@ -47,7 +47,7 @@ describe('applySettings with new raid hours', () => {
 
   test('a timezone change moves saved plans in every week to the same clock time', () => {
     const { plan, state: seeded } = recorded()
-    const lastWeek = '2026-09-21'
+    const lastWeek = '2026-09-22'
     const pastStart = plan.start - 7 * 24 * 3600_000
     const state = setPlan(seeded, lastWeek, {
       start: pastStart,
@@ -148,7 +148,7 @@ describe('createGuildState', () => {
     expect(result.error).toBeUndefined()
     const { state } = result
     expect(state.version).toBe(STATE_VERSION)
-    expect(state.currentWeek).toBe('2026-09-28')
+    expect(state.currentWeek).toBe('2026-09-29')
     expect(state.guild).toMatchObject({
       name: 'Night Shift',
       timezone: 'America/New_York',

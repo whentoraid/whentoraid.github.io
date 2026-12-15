@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { slotWindow } from '../lib/grid.js'
 import AvailabilityGrid from './AvailabilityGrid.svelte'
 
-const WEEK = '2026-09-28'
+const WEEK = '2026-09-29'
 const GRID = { timezone: 'America/Los_Angeles', dayStartHour: 12, slotsPerDay: 24 }
 
 function cellFor(container, day, slot) {

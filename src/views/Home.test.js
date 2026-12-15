@@ -16,7 +16,7 @@ const firstRaid = () => cards()[0]
 beforeEach(() => {
   localStorage.clear()
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(Date.parse('2026-09-28T12:00:00Z'))
+  vi.setSystemTime(Date.parse('2026-09-29T12:00:00Z'))
   app.data = createSeedState()
   const start = Date.parse('2026-10-02T23:30:00Z')
   app.data.weeks[SEED_WEEK].plans['raid-20'] = {
@@ -35,19 +35,19 @@ afterEach(() => vi.useRealTimers())
 
 test('announced future raid dates can be answered from Home without exposing a draft time', () => {
   app.data.settings.raids.find((raid) => raid.id === 'raid-20').series = {
-    startDate: '2026-10-05',
+    startDate: '2026-10-06',
     endDate: '2026-10-10',
     day: 5,
     minutes: 19 * 60,
     timezone: app.data.guild.timezone,
   }
-  app.data.weeks['2026-10-05'] = {
+  app.data.weeks['2026-10-06'] = {
     checkins: {},
     plans: { 'raid-20': { start: Date.parse('2026-10-10T02:00:00Z'), team: [] } },
   }
   render(Home)
 
-  const future = screen.getByRole('region', { name: 'Raids · Oct 5–11' })
+  const future = screen.getByRole('region', { name: 'Raids · Oct 6–12' })
   expect(within(future).getByRole('group', { name: /Your answer for 20-player Raid/ })).toBeTruthy()
   expect(within(future).queryByText(/Draft/)).toBeNull()
 })
@@ -76,20 +76,20 @@ test('list, week board and calendar share one raid and preserve its confirmation
 
 test('future raid answers stay in their own week and are edited in place', async () => {
   app.data.settings.raids.find((raid) => raid.id === 'raid-20').series = {
-    startDate: '2026-10-05',
+    startDate: '2026-10-06',
     endDate: '2026-10-10',
     day: 5,
     minutes: 19 * 60,
     timezone: app.data.guild.timezone,
   }
-  app.data.weeks['2026-10-05'] = { checkins: {}, plans: {} }
+  app.data.weeks['2026-10-06'] = { checkins: {}, plans: {} }
   app.data = { ...app.data, currentMemberId: 'm1' }
   render(Home)
 
   const future = cards().at(-1)
   const previous = app.data.weeks[SEED_WEEK].checkins.m1
   await fireEvent.click(within(future).getByRole('button', { name: 'I’m in' }))
-  expect(app.data.weeks['2026-10-05'].checkins.m1.raids['raid-20'].signupStatus).toBe('signed')
+  expect(app.data.weeks['2026-10-06'].checkins.m1.raids['raid-20'].signupStatus).toBe('signed')
   expect(app.data.weeks[SEED_WEEK].checkins.m1).toEqual(previous)
   expect(within(future).getByRole('button', { name: 'Change answer' })).toBeTruthy()
 })
@@ -235,7 +235,7 @@ test('a usual schedule due for review is confirmed from Home in one tap', async 
   const review = screen.getByRole('group', { name: 'Review your usual schedule' })
   expect(within(review).getByText(/You last confirmed it Jul 1/)).toBeTruthy()
   await fireEvent.click(within(review).getByRole('button', { name: 'Still right' }))
-  expect(app.data.templates.m0.confirmedAt).toBe('2026-09-28')
+  expect(app.data.templates.m0.confirmedAt).toBe('2026-09-29')
   expect(screen.queryByRole('group', { name: 'Review your usual schedule' })).toBeNull()
 })
 
@@ -274,7 +274,7 @@ test('a rostered player confirms directly on their assignment without an inbox d
 
 test('a player sees their recent raids and how sitting out is counted', async () => {
   const start = Date.parse('2026-09-21T23:30:00Z')
-  const previous = '2026-09-21'
+  const previous = '2026-09-22'
   app.data = {
     ...app.data,
     weeks: {

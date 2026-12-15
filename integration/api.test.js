@@ -24,11 +24,11 @@ import {
   setSlotAvailable,
 } from '../src/lib/model.js'
 import { createSeedState, SEED_WEEK } from '../src/lib/seed.js'
-import { addDays, daysBetween, mondayOf, todayIso } from '../src/lib/time.js'
+import { addDays, daysBetween, raidWeekOf, todayIso } from '../src/lib/time.js'
 import { discordId, signedInPlayer } from './setup.js'
 
 // Match the database's guild-local week, including Sunday evening when UTC is already Monday.
-const THIS_WEEK = mondayOf(todayIso(createSeedState().guild.timezone))
+const THIS_WEEK = raidWeekOf(todayIso(createSeedState().guild.timezone))
 const SINCE = addDays(THIS_WEEK, -7 * 12)
 
 async function save(client, guildId, before, after) {

@@ -4,7 +4,7 @@ import { sessionWindows, slotWindow } from '../lib/grid.js'
 import { rankSuggestions } from '../lib/planning.js'
 import Heatmap from './Heatmap.svelte'
 
-const WEEK = '2026-09-28'
+const WEEK = '2026-09-29'
 const GRID = { timezone: 'America/Los_Angeles', dayStartHour: 12, slotsPerDay: 24 }
 const DURATION = 4
 

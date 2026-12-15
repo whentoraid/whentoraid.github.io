@@ -2,7 +2,7 @@
   import { tick, untrack } from 'svelte'
   import Icon from './Icon.svelte'
   import RaidCard from './RaidCard.svelte'
-  import { DAYS } from '../lib/constants.js'
+  import { DAYS, RAID_DAYS } from '../lib/constants.js'
   import { displayZone } from '../lib/display.svelte.js'
   import { app } from '../lib/app.svelte.js'
   import { raidAnchor } from '../lib/action-inbox.js'
@@ -12,7 +12,7 @@
     daysBetween,
     formatMonthDay,
     formatWeekRange,
-    mondayOf,
+    raidWeekOf,
     todayIso,
     wallTime,
     weekdayIndex,
@@ -25,12 +25,12 @@
   const zone = $derived(displayZone(app.data.guild))
   const featured = $derived(items[0])
   const remaining = $derived(items.slice(1))
-  const localWeek = (item) => mondayOf(wallTime(item.start, zone).dateIso)
+  const localWeek = (item) => raidWeekOf(wallTime(item.start, zone).dateIso)
   const weeks = $derived([...new Set(remaining.map(localWeek))])
-  const currentWeek = $derived(mondayOf(todayIso(zone, now)))
+  const currentWeek = $derived(raidWeekOf(todayIso(zone, now)))
   const firstDate = $derived(items.length ? wallTime(items[0].start, zone).dateIso : todayIso(zone, now))
   const lastDate = $derived(items.length ? wallTime(items.at(-1).start, zone).dateIso : firstDate)
-  const firstDay = $derived(mondayOf(firstDate))
+  const firstDay = $derived(raidWeekOf(firstDate))
   const calendarWeeks = $derived(Math.max(1, Math.ceil((daysBetween(firstDay, lastDate) + 1) / 7)))
   const days = $derived(Array.from({ length: calendarWeeks * 7 }, (_, index) => addDays(firstDay, index)))
   const today = $derived(todayIso(zone, now))
@@ -134,7 +134,7 @@
         )}
       </p>
       <div class="calendar-grid" aria-label="Raid calendar dates">
-        {#each DAYS as day (day)}<div class="weekday" aria-hidden="true">{day.slice(0, 3)}</div>{/each}
+        {#each RAID_DAYS as day (day)}<div class="weekday" aria-hidden="true">{DAYS[day]}</div>{/each}
         {#each days as date (date)}
           {@const dayItems = itemsOn(date)}
           <div class="calendar-day" class:today={date === today} class:empty={!dayItems.length}>

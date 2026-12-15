@@ -63,7 +63,7 @@ select lives_ok($$
   select public.apply_guild_changes((select id from g), 1,
     jsonb_build_array(jsonb_build_object('table','checkins','kind','upsert','rows',
       jsonb_build_array(jsonb_build_object('guild_id',(select id from g),
-        'week',date_trunc('week',current_date)::date,'member_id','m-player',
+        'week',(date_trunc('week', (current_date) - interval '1 day')::date + 1),'member_id','m-player',
         'checked_in',true,'ranges','[]'::jsonb,'declined','[]'::jsonb,
         'raid_preferences','{}'::jsonb)))))
 $$, 'player saves their own check-in through the RPC');
@@ -71,7 +71,7 @@ select throws_ok($$
   select public.apply_guild_changes((select id from g), 2,
     jsonb_build_array(jsonb_build_object('table','checkins','kind','upsert','rows',
       jsonb_build_array(jsonb_build_object('guild_id',(select id from g),
-        'week',date_trunc('week',current_date)::date,'member_id','m-officer',
+        'week',(date_trunc('week', (current_date) - interval '1 day')::date + 1),'member_id','m-officer',
         'checked_in',true,'ranges','[]'::jsonb,'declined','[]'::jsonb,
         'raid_preferences','{}'::jsonb)))))
 $$, '42501', null, 'player cannot save another member’s check-in');

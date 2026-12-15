@@ -5,7 +5,7 @@ import { expand, navigate } from './helpers.js'
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('whentoraid-v3')))
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-09-28T12:00:00Z'))
+  await page.clock.setFixedTime(new Date('2026-09-29T12:00:00Z'))
   await page.addInitScript((state) => {
     if (!localStorage.getItem('whentoraid-v3')) localStorage.setItem('whentoraid-v3', JSON.stringify(state))
   }, createSeedState())
@@ -19,7 +19,7 @@ test('officers see upcoming raids and members get the same announced calendar sc
   await expect(dashboard.getByRole('heading', { name: 'Upcoming raids' })).toBeVisible()
   await expect(dashboard.getByText('6 need attention')).toBeVisible()
   await expect(dashboard.getByText('Not planned yet').first()).toBeVisible()
-  await dashboard.getByRole('button', { name: /^Open 20-player Raid, week of Sep 28/ }).click()
+  await dashboard.getByRole('button', { name: /^Choose a time: 20-player Raid, week of Sep 29/ }).click()
   await expect(page.getByRole('heading', { name: '20-player Raid', level: 1 })).toBeVisible()
   await expect(page.locator('.title-row .subtitle')).toContainText(/Oct 2.*PM/)
   await expect(page.locator('.time-details > summary')).toContainText('Times in')
@@ -93,11 +93,11 @@ test('players mark tentative times and away dates without losing their usual tim
   const before = checkin.ranges
   await expand(page, 'Away dates')
   await page.getByLabel('Away from', { exact: true }).fill(SEED_WEEK)
-  await page.getByLabel('To', { exact: true }).fill('2026-09-29')
+  await page.getByLabel('To', { exact: true }).fill('2026-09-30')
   await page.getByRole('button', { name: 'Mark away' }).click()
-  await expect(page.getByText('Away this week: Sep 28, Sep 29.')).toBeVisible()
+  await expect(page.getByText('Away this week: Sep 29, Sep 30.')).toBeVisible()
   checkin = (await saved(page)).weeks[SEED_WEEK].checkins.m0
-  expect(checkin.absentDates).toEqual([SEED_WEEK, '2026-09-29'])
+  expect(checkin.absentDates).toEqual([SEED_WEEK, '2026-09-30'])
   expect(checkin.ranges).toEqual(before)
   await page.screenshot({ path: testInfo.outputPath('advanced-schedule.png'), fullPage: true })
 

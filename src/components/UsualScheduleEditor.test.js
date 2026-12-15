@@ -10,7 +10,7 @@ import UsualScheduleEditor from './UsualScheduleEditor.svelte'
 vi.mock('../lib/remote/sync.svelte.js', () => ({ canManage: () => false, remote: { guildId: 'g1' } }))
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date('2026-09-28T12:00:00Z'))
+  vi.setSystemTime(new Date('2026-09-29T12:00:00Z'))
   app.data = saveAvailabilityTemplate(createSeedState(), SEED_WEEK, 'm0')
   app.data.settings.checkinDeadline = null
   display.localTime = false
@@ -22,7 +22,7 @@ afterEach(() => {
 const open = (props = {}) =>
   render(UsualScheduleEditor, { open: true, memberId: 'm0', onclose: vi.fn(), ...props })
 async function addMonday(week = SEED_WEEK) {
-  const interval = slotWindow(week, 0, 0, 2, app.data.guild)
+  const interval = slotWindow(week, 6, 0, 2, app.data.guild)
   await fireEvent.change(screen.getByLabelText('Mon from'), { target: { value: String(interval.start) } })
   await fireEvent.change(screen.getByLabelText('Mon until'), { target: { value: String(interval.end) } })
   await fireEvent.click(screen.getByRole('button', { name: 'Add times for Mon' }))

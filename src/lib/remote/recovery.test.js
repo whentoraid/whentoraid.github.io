@@ -4,7 +4,7 @@ import { unsavedChanges, withoutChange } from './recovery.js'
 import { stateToRows } from './rows.js'
 
 const ZONE = 'America/Los_Angeles'
-const BEFORE_DEADLINE = Date.parse('2026-09-28T12:00:00Z')
+const BEFORE_DEADLINE = Date.parse('2026-09-29T12:00:00Z')
 const AFTER_DEADLINE = Date.parse('2026-10-02T12:00:00Z')
 const TWO_WEEKS_LATER = Date.parse('2026-10-14T12:00:00Z')
 // Friday Oct 2, guild time: 7–10 pm and 8–10 pm.
@@ -40,7 +40,7 @@ describe('an unsaved availability edit', () => {
     const draft = withCheckin(base, 'm0', { ranges: [EIGHT_TO_TEN] })
     const [change] = describeFor(draft, online)
     expect(change).toMatchObject({
-      title: 'Your availability for the week of Sep 28',
+      title: 'Your availability for the week of Sep 29',
       task: 'availability',
       outcome: 'conflict',
       week: SEED_WEEK,
@@ -72,7 +72,7 @@ describe('an unsaved availability edit', () => {
     const draft = withCheckin(base, 'm0', { ranges: [EIGHT_TO_TEN] })
     const [closed] = describeFor(draft, base, { now: TWO_WEEKS_LATER })
     expect(closed.outcome).toBe('closed')
-    expect(closed.reason).toMatch(/^The week of Sep 28 is locked/)
+    expect(closed.reason).toMatch(/^The week of Sep 29 is locked/)
     expect(describeFor(draft, base, { now: TWO_WEEKS_LATER, officer: true })[0].outcome).toBe('ready')
   })
 })
@@ -82,7 +82,7 @@ describe('other unsaved edits', () => {
     const draft = withCheckin(base, 'm1', { ranges: [EIGHT_TO_TEN] })
     const [change] = describeFor(draft, base)
     expect(change).toMatchObject({
-      title: 'Briar’s availability for the week of Sep 28',
+      title: 'Briar’s availability for the week of Sep 29',
       outcome: 'forbidden',
     })
   })

@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(13);
 
-create temp table template as select '{"timezone":"America/Los_Angeles","fromWeek":"2026-09-28",
+create temp table template as select '{"timezone":"America/Los_Angeles","fromWeek":"2026-09-29",
   "dayStartHour":17,"slotsPerDay":14,"slots":[0,1,2,97]}'::jsonb as value;
 create temp table snapshot as select '{"start":1000,"end":2000,"publishedAt":3000,"day":0,"startSlot":2,
   "raidName":"20-player Raid","team":[],"targets":[2,4,14]}'::jsonb as value;
@@ -13,8 +13,8 @@ select ok(not public.valid_availability_template(jsonb_set((select value from te
   'rejects a slot past the end of the week');
 select ok(not public.valid_availability_template(jsonb_set((select value from template), '{timezone}', '"Mars/Base"')),
   'rejects an unknown time zone');
-select ok(not public.valid_availability_template(jsonb_set((select value from template), '{fromWeek}', '"2026-09-29"')),
-  'rejects a schedule that does not start on a Monday');
+select ok(not public.valid_availability_template(jsonb_set((select value from template), '{fromWeek}', '"2026-09-30"')),
+  'rejects a schedule that does not start on a Tuesday');
 
 select ok(public.valid_published_plan(null), 'a plan need not be published');
 select ok(public.valid_published_plan((select value from snapshot)), 'accepts a published snapshot');

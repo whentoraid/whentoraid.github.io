@@ -112,10 +112,14 @@ export function addDays(dateIso, days) {
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
 }
 
-export function mondayOf(dateIso) {
-  const { year, month, day } = parseIsoDate(dateIso)
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
-  return addDays(dateIso, -((weekday + 6) % 7))
+/** The Tuesday starting the raid reset week containing this guild-local calendar date. */
+export function raidWeekOf(dateIso) {
+  return addDays(dateIso, -((weekdayIndex(dateIso) + 6) % 7))
+}
+
+/** Offset of a calendar weekday (0 = Monday) inside a week, including legacy Monday weeks. */
+export function dayOffset(weekIso, day) {
+  return (day - weekdayIndex(weekIso) + 7) % 7
 }
 
 export function dayOfMonth(dateIso) {
@@ -130,12 +134,11 @@ export function formatMonthDay(dateIso) {
   })
 }
 
-/** A Monday-to-Sunday week as "Oct 19–25", or "Oct 26 – Nov 1" when it spans two months. */
-export function formatWeekRange(mondayIso) {
-  const sundayIso = addDays(mondayIso, 6)
-  if (mondayIso.slice(0, 7) === sundayIso.slice(0, 7))
-    return `${formatMonthDay(mondayIso)}–${dayOfMonth(sundayIso)}`
-  return `${formatMonthDay(mondayIso)} – ${formatMonthDay(sundayIso)}`
+/** Seven calendar days, including ranges that span months or years. */
+export function formatWeekRange(weekIso) {
+  const endIso = addDays(weekIso, 6)
+  if (weekIso.slice(0, 7) === endIso.slice(0, 7)) return `${formatMonthDay(weekIso)}–${dayOfMonth(endIso)}`
+  return `${formatMonthDay(weekIso)} – ${formatMonthDay(endIso)}`
 }
 
 /** Clock label for minutes after midnight, e.g. 1110 is "6:30 pm". */

@@ -4,7 +4,7 @@ import { createSeedState, SEED_WEEK } from './seed.js'
 import { slotWindow } from './grid.js'
 import { addDays } from './time.js'
 
-const NOW = Date.parse('2026-09-29T00:00:00Z')
+const NOW = Date.parse('2026-09-29T12:00:00Z')
 const raidOf = (weeks, weekIso, raidId) =>
   weeks.find((w) => w.weekIso === weekIso).raids.find((r) => r.raidId === raidId)
 const codes = (raid) => raid.issues.map((issue) => issue.code)

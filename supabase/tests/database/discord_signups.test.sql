@@ -23,13 +23,13 @@ create function pg_temp.as_worker() returns void language sql as $$
 $$;
 
 -- `week` is this week; the raid starts in two days, so it is upcoming whatever today is.
--- `next_week` holds the scheduled raid (Wednesday 8 pm guild time).
+-- `next_week` holds the scheduled raid (Wednesday 8 pm guild time, one day after the Tuesday reset).
 create temp table t (guild uuid, week date, next_week date, start_ms bigint, revision bigint, job jsonb, signup uuid,
   signed_at timestamptz, version bigint);
 grant select, insert, update on t to authenticated, service_role;
 insert into t (week, next_week, start_ms) values (
-  date_trunc('week', now() at time zone 'America/Los_Angeles')::date,
-  date_trunc('week', now() at time zone 'America/Los_Angeles')::date + 7,
+  (date_trunc('week', (now() at time zone 'America/Los_Angeles') - interval '1 day')::date + 1),
+  (date_trunc('week', (now() at time zone 'America/Los_Angeles') - interval '1 day')::date + 1) + 7,
   (extract(epoch from date_trunc('hour', now()) + interval '2 days') * 1000)::bigint);
 
 create function pg_temp.save(changes jsonb) returns void language plpgsql as $$
@@ -90,15 +90,15 @@ select results_eq($$ select start_ms, end_ms, cancelled, published from public.r
   $$ select (select start_ms from t), (select start_ms from t) + 10800000, false, false $$,
   'a draft plan sets the raid time');
 select is((select start_ms from public.raid_occurrence((select guild from t), (select next_week from t), 'raid-10')),
-  (extract(epoch from (((select next_week from t) + 2)::timestamp + interval '20 hours') at time zone 'America/Los_Angeles') * 1000)::bigint,
+  (extract(epoch from (((select next_week from t) + 1)::timestamp + interval '20 hours') at time zone 'America/Los_Angeles') * 1000)::bigint,
   'a weekly schedule sets the raid time when there is no plan');
 select is((select count(*)::int from public.raid_occurrence((select guild from t), (select week from t) + 70, 'raid-10')), 0,
   'there is no occurrence after the schedule ends');
 select is(public.template_ranges(jsonb_build_object('timezone','America/Los_Angeles','dayStartHour',17,'slotsPerDay',14,
     'fromWeek',(select week from t),'slots','[2,3]'::jsonb), (select week from t)),
   jsonb_build_array(jsonb_build_object(
-    'start', (extract(epoch from ((select week from t)::timestamp + interval '18 hours') at time zone 'America/Los_Angeles') * 1000)::bigint,
-    'end', (extract(epoch from ((select week from t)::timestamp + interval '19 hours') at time zone 'America/Los_Angeles') * 1000)::bigint)),
+    'start', (extract(epoch from (((select week from t) + 6)::timestamp + interval '18 hours') at time zone 'America/Los_Angeles') * 1000)::bigint,
+    'end', (extract(epoch from (((select week from t) + 6)::timestamp + interval '19 hours') at time zone 'America/Los_Angeles') * 1000)::bigint)),
   'a usual schedule expands into merged UTC ranges');
 
 -- Officers queue a post; it needs the bot channel.
@@ -221,7 +221,7 @@ reset role;
 select pg_temp.sync_revision();
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.save(jsonb_build_array(jsonb_build_object('table','guilds','kind','update','rows', jsonb_build_array(
-  (select to_jsonb(g) || jsonb_build_object('settings', g.settings || '{"checkinDeadline": {"day": 0, "minutes": 0}}'::jsonb)
+  (select to_jsonb(g) || jsonb_build_object('settings', g.settings || '{"checkinDeadline": {"day": 1, "minutes": 0}}'::jsonb)
     from public.guilds g where g.id = (select guild from t))))));
 select pg_temp.as_worker();
 select is(pg_temp.signup('766666666666666610', '641111111111111111', 'signed', 'c-mage') ->> 'afterDeadline', 'true',

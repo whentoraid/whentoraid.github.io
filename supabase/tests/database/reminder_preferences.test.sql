@@ -10,7 +10,7 @@ insert into auth.identities (user_id, provider, provider_id, identity_data, last
   ('00000000-0000-0000-0000-0000000000f1', 'discord', '711111111111111112', '{"sub": "711111111111111112"}', now(), now(), now());
 create temp table t (guild uuid, week date, delivery uuid, lease uuid);
 grant select, insert, update on t to authenticated;
-insert into t (week) values (date_trunc('week', now() at time zone 'UTC')::date);
+insert into t (week) values ((date_trunc('week', (now() at time zone 'UTC') - interval '1 day')::date + 1));
 select set_config('role', 'authenticated', true),
        set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000f1", "role": "authenticated"}', true);
 update t set guild = public.create_guild(

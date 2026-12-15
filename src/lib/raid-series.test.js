@@ -19,7 +19,7 @@ const series = {
   timezone: 'America/New_York',
 }
 const fixture = (schedule = series) => ({
-  currentWeek: '2026-10-05',
+  currentWeek: '2026-09-29',
   currentRaidId: 'raid-a',
   guild: { timezone: 'America/New_York', dayStartHour: 18, slotsPerDay: 12 },
   settings: { raids: [{ id: 'raid-a', name: 'Progression', durationSlots: 6, series: schedule }] },
@@ -43,7 +43,7 @@ describe('weekly raid series', () => {
       { ...series, timezone: 'Nowhere' },
       { ...series, minutes: 1141 },
       { ...series, day: 7 },
-      { ...series, changes: [{ fromWeek: '2026-10-06', day: 1, minutes: 1140 }] },
+      { ...series, changes: [{ fromWeek: '2026-10-05', day: 1, minutes: 1140 }] },
       { ...series, exceptions: { constructor: { cancelled: true } } },
     ])
       expect(validateRaidSeries(bad)).toBeTruthy()
@@ -69,7 +69,7 @@ describe('weekly raid series', () => {
       day: 6,
       minutes: 1500,
     })
-    expect(occurrence.weekIso).toBe('2026-10-05')
+    expect(occurrence.weekIso).toBe('2026-10-06')
     expect(occurrence.dateIso).toBe('2026-10-12')
     expect(wallTime(occurrence.start, series.timezone).minutes).toBe(60)
   })
@@ -86,41 +86,41 @@ describe('weekly raid series', () => {
     const published = { start: 1, team: [], published: { start: 1, team: [] } }
     const manual = { start: 2, team: [] }
     state.weeks = {
-      '2026-10-05': { checkins: { m1: { checkedIn: true } }, plans: { 'raid-a': published } },
-      '2026-10-12': { checkins: {}, plans: { 'raid-a': manual } },
+      '2026-09-29': { checkins: { m1: { checkedIn: true } }, plans: { 'raid-a': published } },
+      '2026-10-06': { checkins: {}, plans: { 'raid-a': manual } },
     }
     const result = generateSeriesDrafts(state, 'raid-a', { now: Date.parse('2026-10-14T00:00:00Z') })
     expect(result.created).toBe(4)
-    expect(result.state.weeks['2026-10-05']).toBe(state.weeks['2026-10-05'])
-    expect(result.state.weeks['2026-10-12'].plans['raid-a']).toBe(manual)
-    expect(result.state.weeks['2026-10-19'].plans['raid-a']).toMatchObject({ team: [], published: null })
+    expect(result.state.weeks['2026-09-29']).toBe(state.weeks['2026-09-29'])
+    expect(result.state.weeks['2026-10-06'].plans['raid-a']).toBe(manual)
+    expect(result.state.weeks['2026-10-13'].plans['raid-a']).toMatchObject({ team: [], published: null })
     expect(generateSeriesDrafts(result.state, 'raid-a', { now }).created).toBe(0)
   })
 
   test('one cancellation is an exception, and following edits preserve earlier weeks and published rosters', () => {
     let state = generateSeriesDrafts(fixture(), 'raid-a', { now }).state
-    const oldPlan = state.weeks['2026-10-05'].plans['raid-a']
-    const published = state.weeks['2026-11-02'].plans['raid-a']
+    const oldPlan = state.weeks['2026-09-29'].plans['raid-a']
+    const published = state.weeks['2026-10-27'].plans['raid-a']
     published.published = { start: published.start, team: [] }
-    const cancelled = changeSeriesOccurrence(state, 'raid-a', '2026-10-12', { cancelled: true }, 'this', {
+    const cancelled = changeSeriesOccurrence(state, 'raid-a', '2026-10-06', { cancelled: true }, 'this', {
       now,
     })
-    expect(cancelled.state.weeks['2026-10-12'].plans['raid-a'].cancelled).toBe(true)
-    expect(cancelled.state.weeks['2026-10-19'].plans['raid-a'].cancelled).toBe(false)
+    expect(cancelled.state.weeks['2026-10-06'].plans['raid-a'].cancelled).toBe(true)
+    expect(cancelled.state.weeks['2026-10-13'].plans['raid-a'].cancelled).toBe(false)
     state = cancelled.state
     const moved = changeSeriesOccurrence(
       state,
       'raid-a',
-      '2026-10-19',
+      '2026-10-13',
       { day: 1, minutes: 1200 },
       'following',
       { now },
     )
-    expect(moved.state.weeks['2026-10-05'].plans['raid-a']).toBe(oldPlan)
-    expect(moved.state.weeks['2026-11-02'].plans['raid-a']).toBe(published)
+    expect(moved.state.weeks['2026-09-29'].plans['raid-a']).toBe(oldPlan)
+    expect(moved.state.weeks['2026-10-27'].plans['raid-a']).toBe(published)
     expect(moved.skipped).toBe(1)
-    expect(wallTime(moved.state.weeks['2026-10-26'].plans['raid-a'].start, series.timezone)).toEqual({
-      dateIso: '2026-10-27',
+    expect(wallTime(moved.state.weeks['2026-10-20'].plans['raid-a'].start, series.timezone)).toEqual({
+      dateIso: '2026-10-20',
       minutes: 1200,
     })
   })
@@ -128,12 +128,12 @@ describe('weekly raid series', () => {
   test('scoped edits refuse to rewrite past sessions and cannot choose a different week identity', () => {
     const state = generateSeriesDrafts(fixture(), 'raid-a', { now }).state
     expect(
-      changeSeriesOccurrence(state, 'raid-a', '2026-10-05', { minutes: 1200 }, 'this', {
+      changeSeriesOccurrence(state, 'raid-a', '2026-09-29', { minutes: 1200 }, 'this', {
         now: Date.parse('2026-10-06T12:00:00Z'),
       }).error,
     ).toMatch(/past/i)
     expect(
-      changeSeriesOccurrence(state, 'raid-a', '2026-10-06', { minutes: 1200 }, 'this', { now }).error,
+      changeSeriesOccurrence(state, 'raid-a', '2026-10-05', { minutes: 1200 }, 'this', { now }).error,
     ).toMatch(/week/i)
   })
 })
@@ -141,7 +141,7 @@ describe('weekly raid series', () => {
 describe('previewing a schedule change', () => {
   const planned = () => {
     const state = generateSeriesDrafts(fixture(), 'raid-a', { now }).state
-    const published = state.weeks['2026-11-02'].plans['raid-a']
+    const published = state.weeks['2026-10-27'].plans['raid-a']
     published.published = { start: published.start, team: [] }
     return state
   }
@@ -150,30 +150,31 @@ describe('previewing a schedule change', () => {
   test('lists every affected week the way saving will treat it, without changing anything', () => {
     const state = planned()
     const before = structuredClone(state)
-    const { rows, error } = previewSeriesChange(state, 'raid-a', '2026-10-19', change, 'following', { now })
+    const { rows, error } = previewSeriesChange(state, 'raid-a', '2026-10-13', change, 'following', { now })
     expect(error).toBeUndefined()
     expect(state).toEqual(before)
     expect(rows.map((r) => [r.weekIso, r.kind, r.changed])).toEqual([
-      ['2026-10-19', 'draft', true],
-      ['2026-10-26', 'draft', true],
-      ['2026-11-02', 'published', true],
+      ['2026-10-13', 'draft', true],
+      ['2026-10-20', 'draft', true],
+      ['2026-10-27', 'published', true],
+      ['2026-11-03', 'draft', true],
     ])
-    const saved = changeSeriesOccurrence(state, 'raid-a', '2026-10-19', change, 'following', { now })
+    const saved = changeSeriesOccurrence(state, 'raid-a', '2026-10-13', change, 'following', { now })
     expect(saved.skippedWeeks).toEqual(rows.filter((r) => r.kind === 'published').map((r) => r.weekIso))
     for (const row of rows.filter((r) => r.kind === 'draft'))
       expect(saved.state.weeks[row.weekIso].plans['raid-a'].start).toBe(row.after)
   })
 
   test('points out weeks after a clock change', () => {
-    const { rows } = previewSeriesChange(planned(), 'raid-a', '2026-10-19', change, 'following', { now })
-    expect(rows.map((r) => r.clockChange)).toEqual([false, false, true])
+    const { rows } = previewSeriesChange(planned(), 'raid-a', '2026-10-13', change, 'following', { now })
+    expect(rows.map((r) => r.clockChange)).toEqual([false, false, false, true])
   })
 
   test('only this week, and the same validation as saving', () => {
     const state = planned()
-    expect(previewSeriesChange(state, 'raid-a', '2026-10-19', change, 'this', { now }).rows).toHaveLength(1)
+    expect(previewSeriesChange(state, 'raid-a', '2026-10-13', change, 'this', { now }).rows).toHaveLength(1)
     expect(
-      previewSeriesChange(state, 'raid-a', '2026-10-19', { day: 1, minutes: 60 }, 'this', { now }).error,
+      previewSeriesChange(state, 'raid-a', '2026-10-13', { day: 1, minutes: 60 }, 'this', { now }).error,
     ).toMatch(/planning hours/)
   })
 })
@@ -182,7 +183,7 @@ describe('month calendar', () => {
   test('combines raid profiles, actual saved times, cancellations and unpublished series dates', () => {
     const state = fixture()
     state.settings.raids.push({ id: 'raid-b', name: 'Social', durationSlots: 4 })
-    state.weeks['2026-10-05'] = {
+    state.weeks['2026-09-29'] = {
       checkins: {},
       plans: {
         'raid-a': {
@@ -197,7 +198,7 @@ describe('month calendar', () => {
     expect(entries).toHaveLength(5)
     expect(entries[0]).toMatchObject({
       raidId: 'raid-a',
-      weekIso: '2026-10-05',
+      weekIso: '2026-09-29',
       dateIso: '2026-10-06',
       status: 'published',
     })
@@ -208,7 +209,7 @@ describe('month calendar', () => {
 
   test('player calendar uses the publication snapshot when the draft has moved', () => {
     const state = fixture()
-    state.weeks['2026-10-05'] = {
+    state.weeks['2026-09-29'] = {
       checkins: {},
       plans: {
         'raid-a': {
@@ -226,7 +227,7 @@ describe('month calendar', () => {
     const state = fixture()
     // 7 pm Tuesday in New York is already Wednesday morning in Tokyo.
     const start = Date.parse('2026-10-06T23:00:00Z')
-    state.weeks['2026-10-05'] = {
+    state.weeks['2026-09-29'] = {
       checkins: {},
       plans: { 'raid-a': { start, team: [], published: { start, team: [] } } },
     }

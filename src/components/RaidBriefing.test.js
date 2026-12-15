@@ -63,7 +63,7 @@ test('an unsafe voice link is never rendered as a link', () => {
 })
 
 test('officers save the raid’s details and a note for one planned week', async () => {
-  vi.useFakeTimers({ now: new Date('2026-09-28T12:00:00Z'), toFake: ['Date'] })
+  vi.useFakeTimers({ now: new Date('2026-09-29T12:00:00Z'), toFake: ['Date'] })
   app.data.weeks[SEED_WEEK].plans['raid-20'] = { start: START, team: [], locked: [], attendance: {} }
   store.saveBriefing.mockResolvedValue(null)
   store.saveWeekNote.mockResolvedValue(null)

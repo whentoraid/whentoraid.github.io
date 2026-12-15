@@ -3,9 +3,10 @@ import { own } from './ids.js'
 import {
   addDays,
   daysBetween,
+  dayOffset,
   isIsoDate,
   isValidTimeZone,
-  mondayOf,
+  raidWeekOf,
   wallTime,
   zonedTimeToUtc,
 } from './time.js'
@@ -30,7 +31,7 @@ const MAX_MINUTES = 2 * 24 * 60
 const MAX_CHANGES = 52
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
-const isMonday = (dateIso) => isIsoDate(dateIso) && mondayOf(dateIso) === dateIso
+const isWeekStart = (dateIso) => isIsoDate(dateIso) && raidWeekOf(dateIso) === dateIso
 
 function timeError({ day, minutes }) {
   if (!Number.isInteger(day) || day < 0 || day > 6) return 'Choose a day of the week.'
@@ -40,7 +41,7 @@ function timeError({ day, minutes }) {
 }
 
 function exceptionError(weekIso, exception) {
-  if (!isMonday(weekIso) || !isObject(exception)) return 'Each exception must belong to a week.'
+  if (!isWeekStart(weekIso) || !isObject(exception)) return 'Each exception must belong to a week.'
   if (exception.cancelled !== undefined && typeof exception.cancelled !== 'boolean')
     return 'Each exception must belong to a week.'
   if (exception.day === undefined && exception.minutes === undefined) return null
@@ -63,7 +64,8 @@ export function validateRaidSeries(series) {
   if (!Array.isArray(changes) || changes.length > MAX_CHANGES) return 'The schedule has too many changes.'
   const changeWeeks = new Set()
   for (const change of changes) {
-    if (!isObject(change) || !isMonday(change.fromWeek)) return 'Each schedule change must start on a week.'
+    if (!isObject(change) || !isWeekStart(change.fromWeek))
+      return 'Each schedule change must start on a week.'
     if (changeWeeks.has(change.fromWeek)) return 'Two schedule changes start the same week.'
     changeWeeks.add(change.fromWeek)
     const changeError = timeError(change)
@@ -100,9 +102,9 @@ function timeFor(series, weekIso) {
  */
 export function seriesOccurrences(series) {
   const occurrences = []
-  for (let weekIso = mondayOf(series.startDate); weekIso <= series.endDate; weekIso = addDays(weekIso, 7)) {
+  for (let weekIso = raidWeekOf(series.startDate); weekIso <= series.endDate; weekIso = addDays(weekIso, 7)) {
     const { day, minutes, cancelled } = timeFor(series, weekIso)
-    const planningDate = addDays(weekIso, day)
+    const planningDate = addDays(weekIso, dayOffset(weekIso, day))
     if (planningDate < series.startDate || planningDate > series.endDate) continue
     const dateIso = addDays(planningDate, Math.floor(minutes / 1440))
     const start = zonedTimeToUtc(planningDate, minutes, series.timezone)

@@ -52,7 +52,7 @@ describe('online guild, as a player', () => {
     expect(screen.queryByRole('button', { name: /^Edit / })).toBeNull()
     const guildmate = app.data.members.find((m) => m.id !== app.data.currentMemberId)
     await fireEvent.click(screen.getByRole('button', { name: `View ${guildmate.name}’s profile` }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('dialog', { name: `${guildmate.name}’s profile` })
     expect(within(dialog).getByRole('heading', { name: 'Characters' })).toBeTruthy()
     expect(within(dialog).getByRole('heading', { name: 'Recent raids' })).toBeTruthy()
     expect(within(dialog).queryByRole('textbox')).toBeNull()

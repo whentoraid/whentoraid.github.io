@@ -1,6 +1,6 @@
 import { getCheckin } from './model.js'
 import { escapeDiscord } from './roster-export.js'
-import { addDays, formatMonthDay, mondayOf, todayIso, zonedTimeToUtc } from './time.js'
+import { addDays, dayOffset, formatMonthDay, raidWeekOf, todayIso, zonedTimeToUtc } from './time.js'
 
 /** Members who have not answered for the week, in guild order. */
 export function waitingOn(state, weekIso) {
@@ -11,7 +11,11 @@ export function waitingOn(state, weekIso) {
 export function deadlineUtc(state, weekIso) {
   const deadline = state.settings.checkinDeadline
   if (!deadline) return null
-  return zonedTimeToUtc(addDays(weekIso, deadline.day), deadline.minutes, state.guild.timezone)
+  return zonedTimeToUtc(
+    addDays(weekIso, dayOffset(weekIso, deadline.day)),
+    deadline.minutes,
+    state.guild.timezone,
+  )
 }
 
 /** A deadline instant as "Fri, Oct 23, 7:00 PM PDT" in `zone`; the zone name keeps it unambiguous. */
@@ -27,9 +31,9 @@ export function formatDeadline(deadline, zone) {
   })
 }
 
-/** The earliest week a player can still change: last week's Monday, in the guild's time zone. */
+/** The earliest week a player can still change: last week's Tuesday, in the guild's time zone. */
 export function firstOpenWeek(state, now = Date.now()) {
-  return addDays(mondayOf(todayIso(state.guild.timezone, now)), -7)
+  return addDays(raidWeekOf(todayIso(state.guild.timezone, now)), -7)
 }
 
 /**

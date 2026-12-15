@@ -3,7 +3,8 @@
   import { app } from '../lib/app.svelte.js'
   import { readCharacterFields } from '../lib/forms.js'
   import { charactersOf, saveCharacter } from '../lib/model.js'
-  import { readTutorial, saveTutorial, tutorialWeek } from '../lib/raider-tutorial.js'
+  import { readTutorial, saveTutorial } from '../lib/raider-tutorial.js'
+  import { acceptWeeklyQuest } from '../lib/weekly-quest.js'
   import { flushOnlineChanges, remote } from '../lib/remote/sync.svelte.js'
   import { localSave } from '../lib/save-status.svelte.js'
   import CharacterFields from './CharacterFields.svelte'
@@ -80,8 +81,7 @@
   function setAvailability() {
     saveTutorial(scope, 'complete', 1)
     open = false
-    app.data = { ...app.data, currentWeek: tutorialWeek(app.data) }
-    app.view = 'availability'
+    acceptWeeklyQuest(scope)
   }
 </script>
 

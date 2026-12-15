@@ -16,7 +16,7 @@
   import SectionTabs from '../components/SectionTabs.svelte'
   import { getRaid } from '../lib/raids.js'
   import { app } from '../lib/app.svelte.js'
-  import { DAYS, ROLES } from '../lib/constants.js'
+  import { DAYS, RAID_DAYS, ROLES } from '../lib/constants.js'
   import { END_HOUR_OPTIONS, START_HOUR_OPTIONS } from '../lib/forms.js'
   import {
     DEFAULT_CHECKIN_DEADLINE,
@@ -292,8 +292,8 @@
                 <label class="field">
                   Deadline day
                   <select name="deadlineDay">
-                    {#each DAYS as dayName, day (dayName)}
-                      <option value={day} selected={day === deadline.day}>{dayName}</option>
+                    {#each RAID_DAYS as day (day)}
+                      <option value={day} selected={day === deadline.day}>{DAYS[day]}</option>
                     {/each}
                   </select>
                 </label>

@@ -5,7 +5,7 @@ import { DEFAULT_RAID_ID, setCurrentRaid } from '../raids.js'
 import { parseHash } from '../route.js'
 import { backupJson, loadState, parseState } from '../storage.js'
 import { downloadText } from '../download.js'
-import { addDays, mondayOf, todayIso } from '../time.js'
+import { addDays, raidWeekOf, todayIso } from '../time.js'
 import { showToast } from '../toast.svelte.js'
 import { welcomeNewMember } from '../welcome.js'
 import { applyOps, createGuildWithRows, fetchGuild, joinFromDiscord, listGuilds, myDiscordId } from './api.js'
@@ -378,7 +378,7 @@ function storeGuildId(guildId) {
 
 /** Check-ins older than this are not loaded, matching what browser-only mode keeps. */
 function sinceWeek() {
-  return addDays(mondayOf(todayIso('UTC')), -7 * CHECKIN_HISTORY_WEEKS)
+  return addDays(raidWeekOf(todayIso('UTC')), -7 * CHECKIN_HISTORY_WEEKS)
 }
 
 /** A roster link opened before signing in, kept for the sign-in round trip. */
@@ -427,7 +427,7 @@ function takeRequestedGuild() {
 
 /** Open the published roster a link named, in the guild that just loaded. */
 function showLinkedRoster(hash) {
-  const route = parseHash(hash)
+  const route = parseHash(hash, app.data)
   if (!route.published || !route.week || !app.data) return
   app.data = setCurrentRaid(setCurrentWeek(app.data, route.week), route.raid ?? DEFAULT_RAID_ID)
   app.plannerIntent = 'published'
@@ -645,7 +645,7 @@ export async function openGuild(guildId, expectedGeneration = sessionGeneration)
       throw new Error('Your current guild changed while switching. Try again after it saves.')
     }
   }
-  const week = app.data?.currentWeek ?? mondayOf(todayIso(rows.guilds[0].timezone))
+  const week = app.data?.currentWeek ?? raidWeekOf(todayIso(rows.guilds[0].timezone))
   // Start as yourself, not whoever you were acting as in another guild.
   const state = withViewer(rowsToState(rows, { currentWeek: week, currentMemberId: '' }))
   shadow = stateToRows(state, guildId)

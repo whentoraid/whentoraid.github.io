@@ -1,6 +1,6 @@
 <script>
   import { app } from '../lib/app.svelte.js'
-  import { DAYS } from '../lib/constants.js'
+  import { DAYS, RAID_DAYS } from '../lib/constants.js'
   import { minutesToTimeInput, timeInputToMinutes } from '../lib/guild.js'
   import { formatFullDateIn } from '../lib/grid.js'
   import { getRaid } from '../lib/raids.js'
@@ -12,7 +12,7 @@
     seriesOccurrences,
   } from '../lib/raid-series.js'
   import { canManage } from '../lib/remote/sync.svelte.js'
-  import { addDays, formatClock, mondayOf, todayIso } from '../lib/time.js'
+  import { addDays, formatClock, raidWeekOf, todayIso } from '../lib/time.js'
   import { showToast } from '../lib/toast.svelte.js'
 
   /**
@@ -55,7 +55,7 @@
   const upcoming = $derived(
     raid.series
       ? seriesOccurrences(raid.series)
-          .filter((o) => o.weekIso >= mondayOf(today))
+          .filter((o) => o.weekIso >= raidWeekOf(today))
           .slice(0, UPCOMING_SHOWN)
       : [],
   )
@@ -172,7 +172,7 @@
           <label class="field">
             Day
             <select bind:value={day}>
-              {#each DAYS as dayName, index (dayName)}<option value={index}>{dayName}</option>{/each}
+              {#each RAID_DAYS as index (index)}<option value={index}>{DAYS[index]}</option>{/each}
             </select>
           </label>
           <label class="field">Start time<input type="time" step="1800" required bind:value={time} /></label>
@@ -225,7 +225,7 @@
                 <label class="field">
                   Day
                   <select bind:value={editDay}>
-                    {#each DAYS as dayName, index (dayName)}<option value={index}>{dayName}</option>{/each}
+                    {#each RAID_DAYS as index (index)}<option value={index}>{DAYS[index]}</option>{/each}
                   </select>
                 </label>
                 <label class="field"

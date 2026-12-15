@@ -75,8 +75,8 @@ describe('Guild members', () => {
   test('changing the directory week updates check-ins and snaps the date to Monday', async () => {
     render(Members)
     await choose('Week beginning', '2026-10-07')
-    expect(app.data.currentWeek).toBe('2026-10-05')
-    expect(screen.getByLabelText('Week beginning').value).toBe('2026-10-05')
+    expect(app.data.currentWeek).toBe('2026-10-06')
+    expect(screen.getByLabelText('Week beginning').value).toBe('2026-10-06')
     expect(screen.getAllByText('Waiting')).toHaveLength(24)
     expect(screen.getByText(/^0 of 24 players checked in/).textContent).toContain('24 waiting')
   })

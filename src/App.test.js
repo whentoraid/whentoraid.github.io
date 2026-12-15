@@ -25,7 +25,7 @@ describe('URL routing', () => {
     render(App)
     location.hash = '#/availability/2026-10-07'
     await waitFor(() => expect(app.view).toBe('availability'))
-    expect(app.data.currentWeek).toBe('2026-10-05')
+    expect(app.data.currentWeek).toBe('2026-10-06')
   })
 })
 
@@ -49,7 +49,7 @@ describe('other tabs', () => {
   test('each tab keeps its own week', async () => {
     render(App)
     const before = app.data
-    const paged = { ...before, currentWeek: '2026-10-12' }
+    const paged = { ...before, currentWeek: '2026-10-13' }
     window.dispatchEvent(
       new StorageEvent('storage', { key: 'whentoraid-v3', newValue: JSON.stringify(paged) }),
     )

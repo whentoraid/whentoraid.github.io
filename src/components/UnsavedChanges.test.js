@@ -15,7 +15,7 @@ const { default: UnsavedChanges } = await import('./UnsavedChanges.svelte')
 const availability = {
   id: 'checkins:g|2026-09-28|m0',
   task: 'availability',
-  week: '2026-09-28',
+  week: '2026-09-29',
   title: 'Your availability for the week of Sep 28',
   outcome: 'conflict',
   reason: 'Someone changed this online after you started. Saving yours replaces the online version.',

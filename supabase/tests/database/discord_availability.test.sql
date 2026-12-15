@@ -15,7 +15,7 @@ values ('00000000-0000-0000-0000-00000000e001', '870000000000000001');
 insert into public.guild_discord (guild_id, channel_id)
 values ('00000000-0000-0000-0000-00000000e001', '890000000000000001');
 
-create temp table clock as select date_trunc('week', now() at time zone 'UTC')::date as week;
+create temp table clock as select (date_trunc('week', (now() at time zone 'UTC') - interval '1 day')::date + 1) as week;
 create function pg_temp.show(who text default '880000000000000001') returns jsonb language sql as $$
   select public.discord_availability(who, '870000000000000001', '890000000000000001') $$;
 create function pg_temp.set(days int[], f int, t int, available boolean, dsh int default 17, spd int default 14,

@@ -113,6 +113,17 @@ export function topDistinctDays(suggestions, limit) {
 export function resolvePlan(savedPlan, windows, suggestions) {
   const window = savedPlan && windows.find((w) => w.start === savedPlan.start)
   if (window) return { ...window, team: savedPlan.team, locked: savedPlan.locked ?? [], saved: true }
+  // A reset migration or changed planning hours can leave a saved draft outside the grid.
+  // Keep its actual time and roster until the officer explicitly chooses another time.
+  if (savedPlan)
+    return {
+      ...savedPlan,
+      day: -1,
+      startSlot: -1,
+      end: savedPlan.end ?? savedPlan.start + (windows[0].end - windows[0].start),
+      locked: savedPlan.locked ?? [],
+      saved: true,
+    }
   const top = suggestions[0]
   return {
     day: top.day,

@@ -65,7 +65,7 @@ select is((select posts from public.get_guild_discord((select id from g))), '{}'
   'changing the webhook forgets earlier posts');
 select public.set_guild_discord((select id from g), '', false);
 select is((select count(*) from public.get_guild_discord((select id from g))), 0::bigint, 'an empty URL removes it');
-select throws_ok($$ select public.record_discord_post((select id from g), '2026-10-05/raid-20', '["1300000000000000001"]') $$,
+select throws_ok($$ select public.record_discord_post((select id from g), '2026-10-06/raid-20', '["1300000000000000001"]') $$,
   '22023', 'Set a Discord channel in Guild settings first.', 'posts need a channel');
 
 select * from finish();

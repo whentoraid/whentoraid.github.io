@@ -28,7 +28,7 @@ $$;
 create temp table t (guild uuid, week date, start_ms bigint, end_ms bigint, job jsonb, token text, revision bigint);
 grant select, insert, update on t to authenticated, service_role;
 insert into t (week, start_ms, end_ms) values (
-  date_trunc('week', now() at time zone 'America/Los_Angeles')::date,
+  (date_trunc('week', (now() at time zone 'America/Los_Angeles') - interval '1 day')::date + 1),
   (extract(epoch from now() + interval '2 hours') * 1000)::bigint,
   (extract(epoch from now() + interval '5 hours') * 1000)::bigint);
 

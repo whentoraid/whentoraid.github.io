@@ -11,7 +11,7 @@
   } from '../lib/raid-briefing.svelte.js'
   import { getRaid } from '../lib/raids.js'
   import { canManage } from '../lib/remote/sync.svelte.js'
-  import { mondayOf, todayIso } from '../lib/time.js'
+  import { raidWeekOf, todayIso } from '../lib/time.js'
   import { showToast } from '../lib/toast.svelte.js'
 
   /**
@@ -47,7 +47,7 @@
 
   const weeks = $derived(
     Object.keys(app.data.weeks)
-      .filter((w) => w >= mondayOf(todayIso(guild.timezone)) && app.data.weeks[w].plans?.[raid.id])
+      .filter((w) => w >= raidWeekOf(todayIso(guild.timezone)) && app.data.weeks[w].plans?.[raid.id])
       .sort()
       .slice(0, WEEKS_SHOWN),
   )

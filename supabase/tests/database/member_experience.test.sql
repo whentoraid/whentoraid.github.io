@@ -15,13 +15,13 @@ create function pg_temp.act_as(user_id uuid) returns void language sql as $$
 $$;
 create temp table t (guild uuid, week date, start_ms bigint, request uuid, result jsonb, snapshot jsonb, revision bigint);
 grant all on t to authenticated;
-insert into t (week, start_ms, request) values (date_trunc('week', now() at time zone 'UTC')::date,
+insert into t (week, start_ms, request) values ((date_trunc('week', (now() at time zone 'UTC') - interval '1 day')::date + 1),
   (extract(epoch from now() + interval '3 hours') * 1000)::bigint, gen_random_uuid());
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000f1');
 update t set guild = public.create_guild(
   '{"name":"Member experience", "timezone":"UTC", "dayStartHour":0, "slotsPerDay":48,
     "settings":{"raids":[{"id":"raid-20","name":"Raid","size":20,"targets":[2,4,14],"durationSlots":6}],
-    "checkinDeadline":{"day":0,"minutes":0}}}', '{"id":"m-officer","name":"Sam"}');
+    "checkinDeadline":{"day":1,"minutes":0}}}', '{"id":"m-officer","name":"Sam"}');
 reset role;
 select set_config('request.jwt.claims', '', true);
 insert into public.members (guild_id, id, name, discord_id, position)
@@ -36,7 +36,7 @@ insert into public.plans (guild_id,week,raid_id,start,team,locked,attendance,can
       'day',0,'startSlot',0,'raidName','Raid','targets','[2,4,14]'::jsonb) from t;
 insert into public.availability_templates (guild_id, member_id, template)
   select guild, 'm-player', jsonb_build_object('timezone','UTC','dayStartHour',0,'slotsPerDay',48,
-    'fromWeek',week,'slots',jsonb_build_array(0,1)) from t;
+    'fromWeek',week,'slots',jsonb_build_array(48,49)) from t;
 create function pg_temp.checkin() returns jsonb language sql security definer as $$
   select to_jsonb(c) from public.checkins c where guild_id=(select guild from t) and member_id='m-player'
 $$;

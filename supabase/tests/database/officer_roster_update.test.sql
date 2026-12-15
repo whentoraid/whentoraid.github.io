@@ -4,7 +4,7 @@ select no_plan();
 
 create temp table t as select '00000000-0000-0000-0000-00000000e901'::uuid as guild,
   '00000000-0000-0000-0000-00000000e902'::uuid as job,
-  date_trunc('week',now())::date+7 as week,
+  (date_trunc('week', (now()) - interval '1 day')::date + 1)+7 as week,
   (extract(epoch from now()+interval '8 days')*1000)::bigint as start;
 insert into public.guilds(id,name,timezone,day_start_hour,slots_per_day,discord_server_id,officer_role_ids,settings)
   select guild,'Update roster','UTC',18,12,'810000000000000001','890000000000000001',

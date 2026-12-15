@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { raidFeed, readRaidView, saveRaidView } from './raid-feed.js'
 import { createSeedState, SEED_WEEK } from './seed.js'
 
-const NOW = Date.parse('2026-09-28T12:00:00Z')
+const NOW = Date.parse('2026-09-29T12:00:00Z')
 beforeEach(() => localStorage.clear())
 
 test('published, scheduled, ongoing and far-future raids appear once without draft or cancelled times', () => {
@@ -22,8 +22,8 @@ test('published, scheduled, ongoing and far-future raids appear once without dra
     team: [{ memberId: 'm0', characterId: 'c0a', role: 'Tank' }],
   }
   state.weeks[SEED_WEEK].plans['raid-20'] = { start: NOW + 999999, published }
-  state.weeks['2026-10-05'] = { checkins: {}, plans: { 'raid-20': { cancelled: true } } }
-  state.weeks['2027-01-04'] = {
+  state.weeks['2026-10-06'] = { checkins: {}, plans: { 'raid-20': { cancelled: true } } }
+  state.weeks['2027-01-05'] = {
     checkins: {},
     plans: {
       'raid-20': {
@@ -38,7 +38,7 @@ test('published, scheduled, ongoing and far-future raids appear once without dra
   const items = raidFeed(state, 'm0', SEED_WEEK, 4, NOW)
   expect(items).toHaveLength(2)
   expect(items[0]).toMatchObject({ start: published.start, personal: { assignment: { memberId: 'm0' } } })
-  expect(items[1].weekIso).toBe('2027-01-04')
+  expect(items[1].weekIso).toBe('2027-01-05')
   expect(raidFeed(state, 'm1', SEED_WEEK, 4, NOW)[0].personal.assignment).toBeNull()
 })
 

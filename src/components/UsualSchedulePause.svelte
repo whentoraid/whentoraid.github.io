@@ -3,7 +3,7 @@
   import { own } from '../lib/ids.js'
   import { pauseAvailabilityTemplate, resumeAvailabilityTemplate } from '../lib/model.js'
   import { personalRaids } from '../lib/personal-raids.js'
-  import { addDays, daysBetween, formatMonthDay, mondayOf, todayIso } from '../lib/time.js'
+  import { addDays, daysBetween, formatMonthDay, raidWeekOf, todayIso } from '../lib/time.js'
   import { offerUndo, showToast } from '../lib/toast.svelte.js'
 
   /** Pause or resume the member's usual schedule without discarding its saved times. */
@@ -14,7 +14,7 @@
 
   const template = $derived(own(app.data.templates, memberId))
   const today = $derived(todayIso(app.data.guild.timezone))
-  const thisWeek = $derived(mondayOf(today))
+  const thisWeek = $derived(raidWeekOf(today))
   /** This week is always open to players, so changes can start now. */
   const firstWeek = $derived(thisWeek)
   const weeks = $derived(Array.from({ length: WEEKS_AHEAD }, (_, i) => addDays(firstWeek, 7 * i)))

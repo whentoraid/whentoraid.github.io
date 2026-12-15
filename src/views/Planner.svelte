@@ -46,7 +46,6 @@
     rebuildTeam,
     retimeTeam,
     toggleLock,
-    topDistinctDays,
   } from '../lib/planning.js'
   import { rosterDiscord, rosterText, splitForDiscord } from '../lib/roster-export.js'
   import { discordChannel, hasDiscordChannel } from '../lib/discord-channel.svelte.js'
@@ -252,7 +251,6 @@
     players.filter((p) => isAvailable(p, plan) && p.characters.some((c) => c.offered)).length,
   )
   const problemCount = $derived(plan.team.filter((e) => conflicts(e, players, plan).length > 0).length)
-  const topDays = $derived(topDistinctDays(context.suggestions, 3))
   const classCount = $derived(
     new Set(plan.team.map((e) => characterById(app.data, e.characterId)?.class)).size,
   )
@@ -618,7 +616,6 @@
         {savedPlan}
         {players}
         suggestions={context.suggestions}
-        {topDays}
         {checkedInCount}
         {totalSlots}
         {zone}

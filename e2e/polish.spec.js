@@ -91,11 +91,23 @@ test('all four workspaces fit desktop and phone and show a clear selection', asy
     await page.screenshot({ path: testInfo.outputPath(`${view}.png`), fullPage: true })
     await page.screenshot({ path: testInfo.outputPath(`${view}-viewport.png`) })
   }
-  const selected = page.getByRole('button', { name: /TOP SUGGESTION/ })
+  const selected = page
+    .getByRole('region', { name: 'Raid time options' })
+    .getByRole('button', { name: /roles filled/ })
+    .nth(0)
   await expect(selected).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: /ALTERNATIVE 01/ }).click()
+  await page
+    .getByRole('region', { name: 'Raid time options' })
+    .getByRole('button', { name: /roles filled/ })
+    .nth(1)
+    .click()
   await expect(selected).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.getByRole('button', { name: /ALTERNATIVE 01/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    page
+      .getByRole('region', { name: 'Raid time options' })
+      .getByRole('button', { name: /roles filled/ })
+      .nth(1),
+  ).toHaveAttribute('aria-pressed', 'true')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await selected.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s')
   expect(errors).toEqual([])

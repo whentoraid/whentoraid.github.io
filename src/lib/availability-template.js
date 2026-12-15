@@ -1,6 +1,6 @@
 import { weekSlotWindows, slotWindow } from './grid.js'
 import { addInterval, covers } from './intervals.js'
-import { daysBetween, mondayOf } from './time.js'
+import { daysBetween, dayOffset, raidWeekOf, weekdayIndex } from './time.js'
 
 /** Weeks between reviews of a usual schedule, unless the member chooses another interval. */
 export const DEFAULT_REVIEW_WEEKS = 8
@@ -12,7 +12,9 @@ const LIFECYCLE_KEYS = ['pausedFrom', 'pausedUntil', 'endWeek', 'confirmedAt', '
 export function templateFromRanges(weekIso, ranges, guild) {
   const grid = { timezone: guild.timezone, dayStartHour: guild.dayStartHour, slotsPerDay: guild.slotsPerDay }
   const slots = weekSlotWindows(weekIso, grid).flatMap((day, d) =>
-    day.flatMap((window, s) => (covers(ranges, window) ? [d * grid.slotsPerDay + s] : [])),
+    day.flatMap((window, s) =>
+      covers(ranges, window) ? [((weekdayIndex(weekIso) + d) % 7) * grid.slotsPerDay + s] : [],
+    ),
   )
   return { ...grid, fromWeek: weekIso, slots }
 }
@@ -66,7 +68,7 @@ export function templateConfirmedOn(template) {
 /** Whether to ask the member if their usual schedule still holds, as of the guild date `today`. */
 export function templateNeedsReview(template, today) {
   if (!template) return false
-  const week = mondayOf(today)
+  const week = raidWeekOf(today)
   if (templateFor(template, week) === null) return false
   const weeks = template.reviewWeeks ?? DEFAULT_REVIEW_WEEKS
   return daysBetween(templateConfirmedOn(template), today) >= weeks * 7
@@ -78,7 +80,7 @@ export function templateRanges(stored, weekIso) {
   return template.slots.reduce((ranges, cell) => {
     const window = slotWindow(
       weekIso,
-      Math.floor(cell / template.slotsPerDay),
+      dayOffset(weekIso, Math.floor(cell / template.slotsPerDay)),
       cell % template.slotsPerDay,
       1,
       template,
