@@ -105,7 +105,7 @@ select a.guild_id,a.week,a.member_id,(a.checked_in or b.checked_in) as checked_i
       join reset_raid_weeks m on m.guild_id=b.guild_id and m.week=b.old_week and m.raid_id=e.key
       where m.new_week=a.week
     union all
-    select m.raid_id,jsonb_build_object('declined',coalesce(p.declined,'[]'::jsonb))
+    select m.raid_id,jsonb_build_object('participating',true,'declined',coalesce(p.declined,'[]'::jsonb))
       from reset_checkin_parts p join reset_raid_weeks m on m.guild_id=p.guild_id and m.week=p.old_week
       where p.guild_id=a.guild_id and p.member_id=a.member_id and p.week=a.week
         and m.new_week=a.week and not (p.raid_preferences ? m.raid_id)

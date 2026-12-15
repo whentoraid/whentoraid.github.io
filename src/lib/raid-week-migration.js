@@ -66,7 +66,7 @@ export function migrateRaidWeeks(state) {
         }
         for (const raidId of Object.keys(state.weeks[sourceWeek]?.plans ?? {})) {
           if (planWeeks.get(`${sourceWeek}/${raidId}`) === week && !checkin.raids[raidId])
-            checkin.raids[raidId] = { declined: [...source.declined] }
+            checkin.raids[raidId] = { participating: true, declined: [...source.declined] }
         }
       }
       weekAt(week).checkins[member.id] = checkin

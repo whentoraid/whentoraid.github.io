@@ -47,6 +47,15 @@ test('Monday raids and availability join the preceding reset week without changi
   expect(state).toEqual(before)
 })
 
+test('a moved raid keeps the week-wide answer as a complete raid preference', () => {
+  const state = fixture()
+  const monday = evening('2026-12-21')
+  state.weeks['2026-12-21'].checkins.m = { checkedIn: true, ranges: [monday], declined: ['alt'] }
+  state.weeks['2026-12-21'].plans.raid = { start: monday.start, team: [] }
+  const next = migrateRaidWeeks(state)
+  expect(next.weeks['2026-12-15'].checkins.m.raids.raid).toEqual({ participating: true, declined: ['alt'] })
+})
+
 test('usual schedules retain their calendar weekdays and same local clock time across DST', () => {
   const state = fixture()
   state.templates.m = {
