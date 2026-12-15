@@ -4,7 +4,7 @@
   import { formatSlotDay, slotWindow, weekSlotWindows } from '../lib/grid.js'
   import { focusCell, nextCell } from '../lib/grid-nav.js'
   import { covers } from '../lib/intervals.js'
-  import { addDays, dayOfMonth } from '../lib/time.js'
+  import { addDays, dayOfMonth, weekdayIndex } from '../lib/time.js'
   import WeekGrid from './WeekGrid.svelte'
   import { exactSessionLabel } from '../lib/personal-raids.js'
 
@@ -143,10 +143,11 @@
   {@const hasAny = slotWindows[day].some((window) => covers(ranges, window))}
   <button
     class="day day-toggle"
-    aria-label="Mark {DAYS[day]} {hasAny ? 'unavailable' : 'available'}"
+    aria-label="Mark {DAYS[(weekdayIndex(weekIso) + day) % 7]} {hasAny ? 'unavailable' : 'available'}"
     title={hasAny ? 'Clear this whole day' : 'Mark this whole day available'}
     onclick={() => toggleDay(day)}
-    >{DAYS[day].toUpperCase()}<small>{dayOfMonth(addDays(weekIso, day))}</small></button
+    >{DAYS[(weekdayIndex(weekIso) + day) % 7].toUpperCase()}<small>{dayOfMonth(addDays(weekIso, day))}</small
+    ></button
   >
 {/snippet}
 

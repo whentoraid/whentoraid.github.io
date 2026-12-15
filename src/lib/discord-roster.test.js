@@ -16,7 +16,7 @@ const player = (id, status = 'signed', role = 'Tank') => ({
 const raid = (overrides = {}) => ({
   raidId: 'r1',
   raidName: 'Raid night',
-  week: '2026-10-12',
+  week: '2026-10-13',
   guildName: 'Guild',
   start: 1792000000000,
   end: 1792010000000,

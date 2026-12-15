@@ -3,7 +3,7 @@ import { createSeedState } from '../src/lib/seed.js'
 import { expand } from './helpers.js'
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-09-28T12:00:00Z'))
+  await page.clock.setFixedTime(new Date('2026-09-29T12:00:00Z'))
   await page.addInitScript(
     (state) => localStorage.setItem('whentoraid-v3', JSON.stringify(state)),
     createSeedState(),
@@ -69,7 +69,7 @@ test('the member directory filters, clears, and changes weeks on desktop and pho
   await page.screenshot({ path: testInfo.outputPath('members.png'), fullPage: true })
   await page.getByLabel('Week beginning').fill('2026-10-07')
   await page.getByLabel('Week beginning').blur()
-  await expect(page.getByLabel('Week beginning')).toHaveValue('2026-10-05')
+  await expect(page.getByLabel('Week beginning')).toHaveValue('2026-10-06')
   await expect(page.getByText('0 of 24 players checked in · 24 waiting')).toBeVisible()
   await expect(page.getByText('Waiting', { exact: true })).toHaveCount(24)
 })

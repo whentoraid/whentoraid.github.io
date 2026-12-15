@@ -13,7 +13,7 @@ describe('raid delivery worker core', () => {
   it('uses stable calendar identities, sequences and cancelled events without leaking other players', () => {
     const event = {
       guild_id: 'g',
-      week: '2026-10-12',
+      week: '2026-10-13',
       raid_id: 'raid-a',
       member_id: 'm',
       start_ms: 1791835200000,
@@ -25,7 +25,7 @@ describe('raid delivery worker core', () => {
       updated_at: '2026-10-11T00:00:00Z',
     }
     const calendar = personalCalendar([event])
-    expect(calendar).toContain('UID:g-2026-10-12-raid-a-m@whentoraid')
+    expect(calendar).toContain('UID:g-2026-10-13-raid-a-m@whentoraid')
     expect(calendar).toContain('STATUS:CANCELLED')
     expect(calendar).toContain('SEQUENCE:3')
     expect(calendar).toContain('SUMMARY:Raid\\, one')
@@ -77,12 +77,12 @@ describe('raid delivery worker core', () => {
     })
     expect(message).toContain('<@522222222222222222>')
     expect(message).not.toContain('@everyone')
-    expect(reminderMessages({ kind: 'checkin', week: '2026-10-12', recipients: [] })).toEqual([])
+    expect(reminderMessages({ kind: 'checkin', week: '2026-10-13', recipients: [] })).toEqual([])
   })
   it('names every reminded player but pings only those who want it', () => {
     const payload = {
       kind: 'checkin',
-      week: '2026-10-12',
+      week: '2026-10-13',
       recipients: [
         { name: 'Nova', discordId: '522222222222222222', mention: true },
         { name: 'Quiet', discordId: '533333333333333333', mention: false },
@@ -131,7 +131,7 @@ describe('raid delivery worker core', () => {
     const calendar = personalCalendar([
       {
         guild_id: 'g',
-        week: '2026-10-12',
+        week: '2026-10-13',
         raid_id: 'raid-a',
         member_id: 'm',
         start_ms: 1791835200000,

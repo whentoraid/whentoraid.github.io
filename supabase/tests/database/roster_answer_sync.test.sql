@@ -19,7 +19,7 @@ $$;
 -- Next week's raid with Ash picked, published and already posted to Discord.
 create temp table t (guild uuid, week date, start_ms bigint, job uuid);
 grant select, insert, update on t to authenticated;
-insert into t (week, start_ms) values (date_trunc('week', now() at time zone 'UTC')::date + 7,
+insert into t (week, start_ms) values ((date_trunc('week', (now() at time zone 'UTC') - interval '1 day')::date + 1) + 7,
   (extract(epoch from now() + interval '8 days') * 1000)::bigint);
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 update t set guild = public.create_guild(

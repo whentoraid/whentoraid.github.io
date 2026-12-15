@@ -18,7 +18,7 @@ const scope = 'test-member'
 beforeEach(() => {
   localStorage.clear()
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date('2026-09-28T12:00:00Z'))
+  vi.setSystemTime(new Date('2026-09-29T12:00:00Z'))
   app.data = createSeedState()
   app.data.weeks = {}
   app.data.characters = app.data.characters.filter((c) => c.memberId !== 'm0')
@@ -37,7 +37,7 @@ async function character() {
 }
 
 test('after the character, the last step sends the player to the paint grid for this week', async () => {
-  app.data.currentWeek = '2026-09-14'
+  app.data.currentWeek = '2026-09-15'
   render(RaiderTutorial, { scope })
   await character()
   await screen.findByRole('heading', { name: 'Set your availability' })

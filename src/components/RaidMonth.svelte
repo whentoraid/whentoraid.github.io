@@ -1,7 +1,7 @@
 <script>
   import { app } from '../lib/app.svelte.js'
   import Icon from './Icon.svelte'
-  import { DAYS } from '../lib/constants.js'
+  import { DAYS, RAID_DAYS } from '../lib/constants.js'
   import { raidMonthEntries } from '../lib/raid-series.js'
   import { canManage } from '../lib/remote/sync.svelte.js'
   import { displayZone } from '../lib/display.svelte.js'
@@ -29,7 +29,7 @@
     for (let date = firstDay; date.startsWith(month); date = addDays(date, 1)) list.push(date)
     return list
   })
-  const padding = $derived(Array.from({ length: weekdayIndex(firstDay) }, (_, i) => i))
+  const padding = $derived(Array.from({ length: (weekdayIndex(firstDay) + 6) % 7 }, (_, i) => i))
   const title = $derived(
     new Date(`${firstDay}T00:00:00Z`).toLocaleDateString('en-US', {
       month: 'long',
@@ -71,7 +71,7 @@
       : ''}
   </p>
   <div class="month-grid">
-    {#each DAYS as name (name)}<div class="weekday" aria-hidden="true">{name}</div>{/each}
+    {#each RAID_DAYS as day (day)}<div class="weekday" aria-hidden="true">{DAYS[day]}</div>{/each}
     {#each padding as i (i)}<div class="pad" aria-hidden="true"></div>{/each}
     {#each days as date (date)}
       {@const items = entries.filter((entry) => entry.dateIso === date)}

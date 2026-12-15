@@ -18,9 +18,9 @@ insert into public.guilds (id, name, timezone, day_start_hour, slots_per_day, se
 select '88888888-0000-4000-8000-000000000001', 'Raids test', 'UTC', 12, 24, value from raid_settings;
 select lives_ok($$
   insert into public.plans (guild_id, week, raid_id, start, team) values
-  ('88888888-0000-4000-8000-000000000001', '2026-10-05', 'raid-10-1', 1000, '[]'),
-  ('88888888-0000-4000-8000-000000000001', '2026-10-05', 'raid-10-2', 2000, '[]'),
-  ('88888888-0000-4000-8000-000000000001', '2026-10-05', 'raid-20', 3000, '[]');
+  ('88888888-0000-4000-8000-000000000001', '2026-10-06', 'raid-10-1', 1000, '[]'),
+  ('88888888-0000-4000-8000-000000000001', '2026-10-06', 'raid-10-2', 2000, '[]'),
+  ('88888888-0000-4000-8000-000000000001', '2026-10-06', 'raid-20', 3000, '[]');
 $$, 'stores all three plans in the same week');
 select is((select count(*)::int from public.plans where guild_id = '88888888-0000-4000-8000-000000000001'), 3, 'one raid cannot replace another');
 select * from finish();

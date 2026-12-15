@@ -26,7 +26,7 @@ create function pg_temp.rostered() returns void language sql as $$ select pg_tem
 create temp table t (guild uuid, week date, start bigint);
 create temp table offer (who text primary key, id uuid);
 grant select, insert, update on t, offer to authenticated;
-insert into t (week) values (date_trunc('week', now() at time zone 'UTC')::date + 7);
+insert into t (week) values ((date_trunc('week', (now() at time zone 'UTC') - interval '1 day')::date + 1) + 7);
 select pg_temp.officer();
 update t set guild = public.create_guild(
   '{"name": "Standby", "timezone": "UTC", "dayStartHour": 18, "slotsPerDay": 12,

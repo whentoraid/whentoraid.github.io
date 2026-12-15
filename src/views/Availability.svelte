@@ -4,6 +4,7 @@
   import InlineSaveStatus from '../components/InlineSaveStatus.svelte'
   import OnboardingChecklist from '../components/OnboardingChecklist.svelte'
   import PageTitle from '../components/PageTitle.svelte'
+  import ScheduleSaveBar from '../components/ScheduleSaveBar.svelte'
   import Icon from '../components/Icon.svelte'
   import WeekBar from '../components/WeekBar.svelte'
   import RaidSelector from '../components/RaidSelector.svelte'
@@ -29,7 +30,7 @@
   import { weekStatus } from '../lib/raid-status.js'
   import { untrack } from 'svelte'
   import { slotWindow } from '../lib/grid.js'
-  import { addDays, daysBetween, formatMonthDay, formatWeekRange, mondayOf, todayIso } from '../lib/time.js'
+  import { addDays, daysBetween, formatMonthDay, formatWeekRange, raidWeekOf, todayIso } from '../lib/time.js'
   import {
     charactersOf,
     getCheckin,
@@ -94,7 +95,7 @@
   })
   /** Players can change this week and last week; older weeks are locked to them. Officers can change any. */
   const closed = $derived(!canManage() && checkinsClosed(app.data, weekIso, now))
-  const thisWeek = $derived(mondayOf(todayIso(app.data.guild.timezone, now)))
+  const thisWeek = $derived(raidWeekOf(todayIso(app.data.guild.timezone, now)))
   /** A locked week is no place to paint: take the player to this week instead. */
   function goToThisWeek() {
     app.data = { ...app.data, currentWeek: thisWeek }
@@ -168,7 +169,11 @@
       return
     }
     app.data = setAvailabilityKind(app.data, weekIso, memberId, interval, kind, available)
+    edits++
   }
+
+  /** This player's changes on the page, so the save bar knows when there is something to confirm. */
+  let edits = $state(0)
 
   let awayFrom = $state('')
   let awayTo = $state('')
@@ -177,7 +182,7 @@
   /** A player cannot change a week before last week; officers can. */
   function closedWeekIn(fromIso, toIso) {
     if (canManage()) return null
-    for (let week = mondayOf(fromIso); week <= toIso; week = addDays(week, 7)) {
+    for (let week = raidWeekOf(fromIso); week <= toIso; week = addDays(week, 7)) {
       if (checkinsClosed(app.data, week, now)) return week
     }
     return null
@@ -245,6 +250,7 @@
     if (closed) return
     const previous = app.data
     app.data = markUnavailable(app.data, weekIso, memberId)
+    edits++
     offerCheckinUndo('Marked as not available this week', previous)
   }
 </script>
@@ -458,6 +464,11 @@
       <button onclick={cantMakeIt}>Can’t make it this week</button>
       <small role="status">{status}</small>
     </div>
+    {#if !closed}
+      {#key weekIso}
+        <ScheduleSaveBar {edits} answered={checkin.checkedIn} {weekIso} />
+      {/key}
+    {/if}
   </div>
   <div class="schedule-extras">
     <details class="usual-schedule away-dates">

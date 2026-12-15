@@ -23,7 +23,7 @@ const { default: StandbyOffer } = await import('./StandbyOffer.svelte')
 const { default: StandbyOffersPanel } = await import('./StandbyOffersPanel.svelte')
 
 const HOUR = 3_600_000
-const NOW = Date.parse('2026-09-28T12:00:00Z')
+const NOW = Date.parse('2026-09-29T12:00:00Z')
 const START = NOW + 48 * HOUR
 const item = {
   weekIso: SEED_WEEK,

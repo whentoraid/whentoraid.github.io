@@ -6,7 +6,7 @@
   import { charactersOf, getCheckin, memberById } from '../lib/model.js'
   import { availabilitySource } from '../lib/personal-raids.js'
   import { OUTCOMES, personalRecord } from '../lib/raid-record.js'
-  import { formatWeekRange, mondayOf, todayIso } from '../lib/time.js'
+  import { formatWeekRange, raidWeekOf, todayIso } from '../lib/time.js'
   import Modal from './Modal.svelte'
 
   /**
@@ -19,7 +19,7 @@
   const characters = $derived(memberId ? charactersOf(app.data, memberId) : [])
   const weekIso = $derived(app.data.currentWeek)
   const checkin = $derived(memberId ? getCheckin(app.data, weekIso, memberId) : null)
-  const thisWeek = $derived(mondayOf(todayIso(app.data.guild.timezone)))
+  const thisWeek = $derived(raidWeekOf(todayIso(app.data.guild.timezone)))
   const raids = $derived(memberId ? personalRecord(app.data, memberId, thisWeek) : [])
   const checkinLabel = $derived(
     !checkin?.checkedIn

@@ -23,6 +23,7 @@
   import RaiderTutorial from './components/RaiderTutorial.svelte'
   import { availabilityPreferenceScope } from './lib/view-preferences.js'
   import UnsavedChanges from './components/UnsavedChanges.svelte'
+  import WeeklyQuest from './components/WeeklyQuest.svelte'
   import Availability from './views/Availability.svelte'
   import Characters from './views/Characters.svelte'
   import Members from './views/Members.svelte'
@@ -153,7 +154,7 @@
 
   /** Back, Forward, or an edited URL. With unsaved settings, the page stays until they are discarded. */
   function followUrl() {
-    const route = parseHash(location.hash)
+    const route = parseHash(location.hash, app.data)
     const here =
       app.data &&
       route.view === app.view &&
@@ -259,6 +260,9 @@
       <RaiderTutorial scope={availabilityPreferenceScope(app.data, remote)} />
     {/key}
   {/if}
+  {#key availabilityPreferenceScope(app.data, remote)}
+    <WeeklyQuest scope={availabilityPreferenceScope(app.data, remote)} />
+  {/key}
 {:else}
   <Setup />
 {/if}

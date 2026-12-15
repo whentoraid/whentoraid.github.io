@@ -16,7 +16,7 @@
   import { availabilitySource } from '../lib/personal-raids.js'
   import { raidFeed } from '../lib/raid-feed.js'
   import { availabilityPreferenceScope } from '../lib/view-preferences.js'
-  import { formatMonthDay, mondayOf, todayIso } from '../lib/time.js'
+  import { formatMonthDay, raidWeekOf, todayIso } from '../lib/time.js'
 
   let now = $state(Date.now())
   $effect(() => {
@@ -26,7 +26,7 @@
   const zone = $derived(displayZone(app.data.guild))
   const memberId = $derived(app.data.currentMemberId)
   const member = $derived(memberById(app.data, memberId))
-  const thisWeek = $derived(mondayOf(todayIso(app.data.guild.timezone, now)))
+  const thisWeek = $derived(raidWeekOf(todayIso(app.data.guild.timezone, now)))
   const checkin = $derived(getCheckin(app.data, thisWeek, memberId))
   const scope = $derived(availabilityPreferenceScope(app.data, remote))
   let horizonWeeks = $state(4)

@@ -52,7 +52,7 @@ describe('independent raids', () => {
     expect(next.weeks[SEED_WEEK].plans[TWENTY]).toEqual(state.weeks[SEED_WEEK].plans[TWENTY])
     const marked = setAttendance(next, SEED_WEEK, 'm0', 'attended')
     expect(marked.weeks[SEED_WEEK].plans[TWENTY].attendance.m0).toBe('late')
-    expect(benchHistory(setCurrentRaid(state, 'raid-10-2'), '2026-10-05').size).toBe(0)
+    expect(benchHistory(setCurrentRaid(state, 'raid-10-2'), '2026-10-06').size).toBe(0)
   })
 
   test('rejects a composition that does not fit the selected raid', () => {

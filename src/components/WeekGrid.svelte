@@ -3,7 +3,7 @@
   import { displayZone } from '../lib/display.svelte.js'
   import { formatRowLabel, slotWindow } from '../lib/grid.js'
   import { exactSessionLabel } from '../lib/personal-raids.js'
-  import { addDays, dayOfMonth } from '../lib/time.js'
+  import { addDays, dayOfMonth, weekdayIndex } from '../lib/time.js'
 
   /**
    * Day headers and time labels; the caller renders each cell through the `cell(day, slot)` snippet.
@@ -15,12 +15,14 @@
 
   const zone = $derived(displayZone(grid))
 
+  const dayNames = $derived(DAYS.map((_, day) => DAYS[(weekdayIndex(weekIso) + day) % 7]))
+
   const slots = $derived(Array.from({ length: grid.slotsPerDay }, (_, i) => i))
 </script>
 
 <div class="heatmap">
   <span></span>
-  {#each DAYS as dayName, day (dayName)}
+  {#each dayNames as dayName, day (dayName)}
     {#if dayHead}
       {@render dayHead(day)}
     {:else}
@@ -31,7 +33,7 @@
   {/each}
   {#each slots as slot (slot)}
     <div class="time">{slot % 2 === 0 ? formatRowLabel(weekIso, slot, grid, zone) : ''}</div>
-    {#each DAYS as dayName, day (dayName)}
+    {#each dayNames as dayName, day (dayName)}
       {@render cell(day, slot)}
     {/each}
   {/each}

@@ -37,6 +37,8 @@ export const CLASS_SPECS = Object.fromEntries(
 )
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+/** Calendar weekday values stay stable in saved schedules; displays begin with the raid reset. */
+export const RAID_DAYS = [1, 2, 3, 4, 5, 6, 0]
 
 export const SLOT_MINUTES = 30
 

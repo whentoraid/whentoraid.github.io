@@ -20,7 +20,7 @@ describe('plannerContext', () => {
   test('without a saved plan, uses the top suggestion (Friday for the sample guild)', () => {
     const { plan, suggestions } = plannerContext(createSeedState())
     expect(plan.saved).toBe(false)
-    expect(plan.day).toBe(4)
+    expect(plan.day).toBe(3)
     expect(plan.team).toEqual(suggestions[0].team)
     expect(new Set(plan.team.map((e) => e.memberId)).size).toBe(plan.team.length)
   })

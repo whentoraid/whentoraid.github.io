@@ -4,7 +4,7 @@ import { announcedRaidHorizon, announcedRaids, answerRaid, raidAnswer } from './
 import { STATUS, weekStatus } from './raid-status.js'
 import { createSeedState } from './seed.js'
 
-const WEEK = '2026-10-05'
+const WEEK = '2026-10-06'
 const start = Date.parse('2026-10-10T02:00:00Z')
 const end = start + 3 * 3600_000
 
@@ -32,7 +32,7 @@ describe('answering one raid', () => {
 
   test('the bounded horizon includes scheduled future dates and published snapshots, never drafts', () => {
     const state = fixture()
-    const later = '2026-10-12'
+    const later = '2026-10-13'
     state.settings.raids[0].series = {
       startDate: WEEK,
       endDate: '2026-10-16',

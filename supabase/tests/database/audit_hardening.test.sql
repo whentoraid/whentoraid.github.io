@@ -26,7 +26,7 @@ create function pg_temp.apply(tbl text, kind text, items jsonb) returns bigint l
       case when kind = 'delete' then 'keys' else 'rows' end, items)))
 $$;
 create function pg_temp.week(offset_weeks int) returns date language sql as $$
-  select (date_trunc('week', now() at time zone 'UTC')::date + 7 * offset_weeks)
+  select ((date_trunc('week', (now() at time zone 'UTC') - interval '1 day')::date + 1) + 7 * offset_weeks)
 $$;
 create function pg_temp.checkin(member text, week date) returns jsonb language sql as $$
   select jsonb_build_object('guild_id', (select id from g), 'week', week, 'member_id', member,

@@ -3,23 +3,23 @@ import { briefingFor, isRaidDay, meetUpTime, safeVoiceLink } from './raid-briefi
 
 const data = {
   raids: { 'raid-20': { assemblyMinutes: 15, location: 'Stormwind gates', contact: '', notes: 'Flasks' } },
-  notes: [{ week: '2026-10-19', raidId: 'raid-20', note: 'Late pull' }],
+  notes: [{ week: '2026-10-20', raidId: 'raid-20', note: 'Late pull' }],
 }
 
 describe('a raid’s briefing', () => {
   test('combines the raid profile with that week’s note and drops empty fields', () => {
-    expect(briefingFor(data, '2026-10-19', 'raid-20')).toEqual({
+    expect(briefingFor(data, '2026-10-20', 'raid-20')).toEqual({
       assemblyMinutes: 15,
       location: 'Stormwind gates',
       notes: 'Flasks',
       weekNote: 'Late pull',
     })
-    expect(briefingFor(data, '2026-10-26', 'raid-20')).not.toHaveProperty('weekNote')
+    expect(briefingFor(data, '2026-10-27', 'raid-20')).not.toHaveProperty('weekNote')
   })
 
   test('is null when the guild set nothing', () => {
-    expect(briefingFor(data, '2026-10-19', 'raid-10')).toBeNull()
-    expect(briefingFor(undefined, '2026-10-19', 'raid-20')).toBeNull()
+    expect(briefingFor(data, '2026-10-20', 'raid-10')).toBeNull()
+    expect(briefingFor(undefined, '2026-10-20', 'raid-20')).toBeNull()
   })
 
   test('gives the meet-up time in the viewer’s zone', () => {

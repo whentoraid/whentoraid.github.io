@@ -2,7 +2,7 @@
   import CheckinPanel from './CheckinPanel.svelte'
   import Heatmap from './Heatmap.svelte'
   import ReadinessPanel from './ReadinessPanel.svelte'
-  import SuggestionCards from './SuggestionCards.svelte'
+  import SuggestionBrowser from './SuggestionBrowser.svelte'
   import TradeoffComparison from './TradeoffComparison.svelte'
   import WeeklyOverview from './WeeklyOverview.svelte'
 
@@ -18,7 +18,6 @@
     savedPlan,
     players,
     suggestions,
-    topDays,
     checkedInCount,
     totalSlots,
     zone,
@@ -37,32 +36,27 @@
     <div class="section-head">
       <div>
         <span class="eyebrow gold">FIND YOUR RAID NIGHT</span>
-        <h2>The best windows</h2>
-        <p class="subtitle">Choose a time, then fine-tune your roster.</p>
+        <h2>Choose a raid time</h2>
+        <p class="subtitle">Explore every start time, then review and publish your roster.</p>
       </div>
     </div>
-    <SuggestionCards
-      suggestions={topDays}
-      {checkedInCount}
-      {totalSlots}
-      targets={settings.targets}
-      selectedStart={plan.start}
-      {zone}
-      {onchoose}
-    />
-    <TradeoffComparison
-      suggestions={topDays}
-      all={suggestions}
-      {savedPlan}
-      {players}
-      {zone}
-      {priorityLabel}
-    />
+    {#key `${weekIso}/${settings.id}`}
+      <SuggestionBrowser
+        {suggestions}
+        {checkedInCount}
+        {totalSlots}
+        targets={settings.targets}
+        selectedStart={plan.start}
+        {zone}
+        {onchoose}
+      />
+    {/key}
     <div class="schedule-next">
       <span>Selected: <strong>{sessionLabel}</strong></span><button class="primary" onclick={onreview}
         >Review roster →</button
       >
     </div>
+    <TradeoffComparison {suggestions} all={suggestions} {savedPlan} {players} {zone} {priorityLabel} />
     <details class="disclosure availability-map">
       <summary><span>Explore guild availability</span><small>Compare every start time</small></summary>
       <div class="disclosure-content">
@@ -86,6 +80,9 @@
   </div>
   <div class="planning-side">
     <CheckinPanel {oncopy} />
-    <ReadinessPanel {sessionLabel} targets={settings.targets} {...readiness} />
+    <details class="disclosure">
+      <summary>Selected roster details</summary>
+      <ReadinessPanel {sessionLabel} targets={settings.targets} {...readiness} />
+    </details>
   </div>
 </div>

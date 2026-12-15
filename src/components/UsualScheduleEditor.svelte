@@ -8,7 +8,7 @@
   import { addInterval, removeInterval } from '../lib/intervals.js'
   import { getCheckin, restoreCheckin, saveAvailabilityTemplate } from '../lib/model.js'
   import { remote } from '../lib/remote/sync.svelte.js'
-  import { formatWeekRange, mondayOf, todayIso } from '../lib/time.js'
+  import { formatWeekRange, raidWeekOf, todayIso } from '../lib/time.js'
   import { offerUndo } from '../lib/toast.svelte.js'
 
   let { open, onclose, memberId, editor = 'ranges', oneditorchange = () => {} } = $props()
@@ -20,7 +20,7 @@
   $effect(() => {
     if (!open) return
     untrack(() => {
-      week = mondayOf(todayIso(app.data.guild.timezone))
+      week = raidWeekOf(todayIso(app.data.guild.timezone))
       const stored = app.data.templates?.[memberId]
       const schedule = governing(stored, week) ?? stored
       // Editing a paused or ended schedule starts with its saved times, not its empty effective week.

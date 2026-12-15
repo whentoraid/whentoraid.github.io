@@ -5,7 +5,7 @@ import { createSeedState } from '../src/lib/seed.js'
 import { navigate } from './helpers.js'
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-09-28T12:00:00Z'))
+  await page.clock.setFixedTime(new Date('2026-09-29T12:00:00Z'))
   await page.addInitScript((state) => {
     if (!localStorage.getItem('whentoraid-v3')) localStorage.setItem('whentoraid-v3', JSON.stringify(state))
   }, createSeedState())

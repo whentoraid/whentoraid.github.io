@@ -219,14 +219,14 @@ describe('weekly check-ins', () => {
   })
 
   test('the first edit of a new week checks the member in', () => {
-    const state = setCurrentWeek(createSeedState(), '2026-10-05')
-    expect(getCheckin(state, '2026-10-05', 'm0').checkedIn).toBe(false)
-    const interval = slotWindow('2026-10-05', 4, 12, 1, state.guild)
+    const state = setCurrentWeek(createSeedState(), '2026-10-06')
+    expect(getCheckin(state, '2026-10-06', 'm0').checkedIn).toBe(false)
+    const interval = slotWindow('2026-10-06', 4, 12, 1, state.guild)
     expect(
-      getCheckin(setSlotAvailable(state, '2026-10-05', 'm0', interval, true), '2026-10-05', 'm0').checkedIn,
+      getCheckin(setSlotAvailable(state, '2026-10-06', 'm0', interval, true), '2026-10-06', 'm0').checkedIn,
     ).toBe(true)
     expect(
-      getCheckin(setCharacterOffered(state, '2026-10-05', 'm0', 'c0b', false), '2026-10-05', 'm0').checkedIn,
+      getCheckin(setCharacterOffered(state, '2026-10-06', 'm0', 'c0b', false), '2026-10-06', 'm0').checkedIn,
     ).toBe(true)
   })
 
@@ -247,7 +247,7 @@ describe('weekly check-ins', () => {
 
   test('a new week starts with nobody checked in', () => {
     const state = setCurrentWeek(createSeedState(), '2026-10-07')
-    expect(state.currentWeek).toBe('2026-10-05')
+    expect(state.currentWeek).toBe('2026-10-06')
     expect(getCheckin(state, state.currentWeek, 'm0')).toEqual({ checkedIn: false, ranges: [], declined: [] })
   })
 
@@ -293,20 +293,20 @@ describe('pruneOldWeeks', () => {
 
   test('drops old check-ins but keeps old plans for attendance records', () => {
     const state = withWeeks({
-      '2026-01-05': { checkins, plans: { 'raid-20': plan } },
-      '2026-01-12': { checkins, plans: {} },
-      '2026-09-28': { checkins, plans: {} },
+      '2026-01-06': { checkins, plans: { 'raid-20': plan } },
+      '2026-01-13': { checkins, plans: {} },
+      '2026-09-29': { checkins, plans: {} },
     })
-    const pruned = pruneOldWeeks(state, '2026-09-28', 12)
+    const pruned = pruneOldWeeks(state, '2026-09-29', 12)
     expect(pruned.weeks).toEqual({
-      '2026-01-05': { checkins: {}, plans: { 'raid-20': plan } },
-      '2026-09-28': { checkins, plans: {} },
+      '2026-01-06': { checkins: {}, plans: { 'raid-20': plan } },
+      '2026-09-29': { checkins, plans: {} },
     })
   })
 
   test('keeps weeks inside the history window whole', () => {
-    const state = withWeeks({ '2026-07-06': { checkins, plans: {} } })
-    expect(pruneOldWeeks(state, '2026-09-28', 12)).toBe(state)
+    const state = withWeeks({ '2026-07-07': { checkins, plans: {} } })
+    expect(pruneOldWeeks(state, '2026-09-29', 12)).toBe(state)
   })
 
   test('returns the same state when nothing is old enough', () => {

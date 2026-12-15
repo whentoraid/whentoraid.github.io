@@ -14,7 +14,7 @@
     setAvailabilityTemplateEnd,
     setAvailabilityTemplateReview,
   } from '../lib/model.js'
-  import { addDays, formatMonthDay, mondayOf, todayIso } from '../lib/time.js'
+  import { addDays, formatMonthDay, raidWeekOf, todayIso } from '../lib/time.js'
   import { offerUndo, showToast } from '../lib/toast.svelte.js'
   import { untrack } from 'svelte'
   import Icon from './Icon.svelte'
@@ -30,7 +30,7 @@
     templateFor(template, weekIso) !== null && !own(app.data.weeks[weekIso]?.checkins, memberId),
   )
   const today = $derived(todayIso(app.data.guild.timezone))
-  const thisWeek = $derived(mondayOf(today))
+  const thisWeek = $derived(raidWeekOf(today))
   /** This week is always open to players, so changes can start now. */
   const weeks = $derived(Array.from({ length: WEEKS_AHEAD }, (_, i) => addDays(thisWeek, 7 * i)))
   const weekLabel = (week) => `week of ${formatMonthDay(week)}`

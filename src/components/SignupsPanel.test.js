@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const WEEK = '2026-10-26'
+const WEEK = '2026-10-27'
 
 vi.mock('../lib/remote/client.js', () => ({ supabase: {} }))
 vi.mock('../lib/remote/sync.svelte.js', () => ({ remote: { guildId: 'g1' } }))
@@ -158,7 +158,7 @@ describe('Discord sign-ups panel', () => {
       }),
     )
     const { rerender } = render(SignupsPanel, { week: WEEK, raidId: 'raid-20', canManage: false })
-    await rerender({ week: '2026-11-02', raidId: 'raid-20', canManage: false })
+    await rerender({ week: '2026-11-03', raidId: 'raid-20', canManage: false })
     expect(await screen.findByText(/2 coming/)).toBeTruthy()
     rejectOld(new Error('Old week failed'))
     await waitFor(() => expect(screen.queryByText(/Old week failed/)).toBeNull())

@@ -14,12 +14,12 @@ vi.mock('../lib/remote/sync.svelte.js', () => ({
   remote: { guildId: 'test', status: 'saved' },
 }))
 
-// It is Thursday Oct 8: this week (Oct 5) is past its Wednesday deadline but stays open, as does
-// last week (Sep 28). Sep 21 and earlier are locked to players.
-const THIS_WEEK = '2026-10-05'
-const LAST_WEEK = '2026-09-28'
-const LOCKED_WEEK = '2026-09-21'
-const OPEN_WEEK = '2026-10-12'
+// It is Thursday Oct 8: this week (Oct 6) is past its Wednesday deadline but stays open, as does
+// last week (Sep 29). Sep 22 and earlier are locked to players.
+const THIS_WEEK = '2026-10-06'
+const LAST_WEEK = '2026-09-29'
+const LOCKED_WEEK = '2026-09-22'
+const OPEN_WEEK = '2026-10-13'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -39,7 +39,7 @@ test.each([THIS_WEEK, LAST_WEEK])('after the deadline a player can still change 
 test('a week before last week is locked, and tapping its grid brings the player to this week', async () => {
   app.data = setCurrentWeek(createSeedState(), LOCKED_WEEK)
   const { container } = render(Availability)
-  expect(screen.getByText(/The week of Sep 21 is locked/)).toBeTruthy()
+  expect(screen.getByText(/The week of Sep 22 is locked/)).toBeTruthy()
   expect(container.querySelector('fieldset').disabled).toBe(true)
   await fireEvent.pointerDown(container.querySelector('.availability-times'))
   expect(app.data.currentWeek).toBe(THIS_WEEK)

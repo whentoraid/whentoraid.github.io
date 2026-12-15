@@ -30,7 +30,7 @@ describe('Planner locks', () => {
     expect(savedPlan().team.some((e) => e.memberId === 'm6')).toBe(true)
 
     await openSection('Schedule')
-    const alternative = screen.getAllByRole('button').find((b) => b.textContent.includes('ALTERNATIVE 01'))
+    const alternative = document.querySelectorAll('.time-option')[1]
     await fireEvent.click(alternative)
     expect(savedPlan().team.some((e) => e.memberId === 'm6')).toBe(true)
     expect(savedPlan().locked).toEqual(['m6'])
@@ -48,7 +48,7 @@ describe('Planner locks', () => {
 
   test('suggestion cards show backups per role', () => {
     render(Planner)
-    const top = screen.getAllByRole('button').find((b) => b.textContent.includes('TOP SUGGESTION'))
+    const top = document.querySelector('.time-option')
     expect(top.textContent).toMatch(/Backups: \d+ T · \d+ H · \d+ D/)
   })
 

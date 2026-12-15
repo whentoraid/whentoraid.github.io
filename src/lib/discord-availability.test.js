@@ -60,7 +60,7 @@ const schedule = (overrides = {}) => ({
   guildName: 'Untitled Guild',
   timezone: 'America/Chicago',
   ...GRID,
-  week: '2026-10-19',
+  week: '2026-10-20',
   hasSchedule: true,
   gridChanged: false,
   paused: false,
@@ -153,7 +153,7 @@ describe('/raid availability', () => {
     )
     expect(availabilityReply(schedule({ paused: true })).content).toMatch(/paused\. Saving here starts it/)
     expect(availabilityReply(schedule({ weekAnswered: true })).content).toMatch(
-      /already answered the week of 2026-10-19/,
+      /already answered the week of 2026-10-20/,
     )
     expect(availabilityReply({ outcome: 'not-member' }).content).toMatch(/Log in to WhenToRaid first/)
     expect(availabilityReply(schedule({ guildName: '**Loud**' })).content).toContain('\\*\\*Loud\\*\\*')

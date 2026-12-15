@@ -35,16 +35,16 @@ describe('raid responses', () => {
 
   it('keeps local responses isolated by guild, raid and player', () => {
     const storage = memoryStorage()
-    saveLocalRaidResponse('one', '2026-10-12', 'raid-a', 'm1', published, 'confirmed', '', storage)
-    expect(localRaidResponses('one', '2026-10-12', 'raid-a', storage)).toHaveLength(1)
-    expect(localRaidResponses('two', '2026-10-12', 'raid-a', storage)).toEqual([])
-    expect(localRaidResponses('one', '2026-10-12', 'raid-b', storage)).toEqual([])
+    saveLocalRaidResponse('one', '2026-10-13', 'raid-a', 'm1', published, 'confirmed', '', storage)
+    expect(localRaidResponses('one', '2026-10-13', 'raid-a', storage)).toHaveLength(1)
+    expect(localRaidResponses('two', '2026-10-13', 'raid-a', storage)).toEqual([])
+    expect(localRaidResponses('one', '2026-10-13', 'raid-b', storage)).toEqual([])
   })
 
   it('rejects unrostered players, unknown statuses and overlong notes', () => {
     const storage = memoryStorage()
     const save = (memberId, status, note = '') =>
-      saveLocalRaidResponse('one', '2026-10-12', 'raid-a', memberId, published, status, note, storage)
+      saveLocalRaidResponse('one', '2026-10-13', 'raid-a', memberId, published, status, note, storage)
     expect(() => save('nobody', 'confirmed')).toThrow('Only rostered players')
     expect(() => save('m1', 'bogus')).toThrow()
     expect(() => save('m1', 'unavailable', 'x'.repeat(501))).toThrow()
@@ -52,17 +52,17 @@ describe('raid responses', () => {
 
   it('a later response replaces the player’s earlier one', () => {
     const storage = memoryStorage()
-    saveLocalRaidResponse('one', '2026-10-12', 'raid-a', 'm1', published, 'confirmed', '', storage)
-    saveLocalRaidResponse('one', '2026-10-12', 'raid-a', 'm1', published, 'unavailable', ' Sick ', storage)
-    const [only] = localRaidResponses('one', '2026-10-12', 'raid-a', storage)
+    saveLocalRaidResponse('one', '2026-10-13', 'raid-a', 'm1', published, 'confirmed', '', storage)
+    saveLocalRaidResponse('one', '2026-10-13', 'raid-a', 'm1', published, 'unavailable', ' Sick ', storage)
+    const [only] = localRaidResponses('one', '2026-10-13', 'raid-a', storage)
     expect(only).toMatchObject({ member_id: 'm1', status: 'unavailable', note: 'Sick', publication: '10' })
   })
 
   it('a response survives republishing while that player’s assignment is unchanged', () => {
     const storage = memoryStorage()
-    saveLocalRaidResponse('one', '2026-10-12', 'raid-a', 'm1', published, 'confirmed', '', storage)
-    saveLocalRaidResponse('one', '2026-10-12', 'raid-a', 'm2', published, 'confirmed', '', storage)
-    const rows = localRaidResponses('one', '2026-10-12', 'raid-a', storage)
+    saveLocalRaidResponse('one', '2026-10-13', 'raid-a', 'm1', published, 'confirmed', '', storage)
+    saveLocalRaidResponse('one', '2026-10-13', 'raid-a', 'm2', published, 'confirmed', '', storage)
+    const rows = localRaidResponses('one', '2026-10-13', 'raid-a', storage)
     // m2 moves to a different character; m1 is untouched.
     const swapped = {
       ...published,

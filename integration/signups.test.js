@@ -4,11 +4,11 @@ import { createGuildWithRows } from '../src/lib/remote/api.js'
 import { stateToRows } from '../src/lib/remote/rows.js'
 import { getSignupPost, listRaidSignups, queueSignupPost } from '../src/lib/raid-services.js'
 import { createSeedState } from '../src/lib/seed.js'
-import { mondayOf, todayIso } from '../src/lib/time.js'
+import { raidWeekOf, todayIso } from '../src/lib/time.js'
 import { discordId, signedInPlayer } from './setup.js'
 
 /** Sign-up posts through the real API: who may queue and read them, and who may record a press. */
-const THIS_WEEK = mondayOf(todayIso('UTC'))
+const THIS_WEEK = raidWeekOf(todayIso('UTC'))
 
 function draftGuild(officerDiscordId) {
   const seed = createSeedState()

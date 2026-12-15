@@ -23,7 +23,7 @@ create function pg_temp.bo() returns void language sql as $$ select pg_temp.act_
 -- Last week's raid, already run, with Ash recorded as a no-show.
 create temp table t (guild uuid, week date, flag uuid);
 grant select, insert, update on t to authenticated;
-insert into t (week) values (date_trunc('week', now() at time zone 'UTC')::date - 7);
+insert into t (week) values ((date_trunc('week', (now() at time zone 'UTC') - interval '1 day')::date + 1) - 7);
 select pg_temp.officer();
 update t set guild = public.create_guild(
   '{"name": "Records", "timezone": "UTC", "dayStartHour": 18, "slotsPerDay": 12,

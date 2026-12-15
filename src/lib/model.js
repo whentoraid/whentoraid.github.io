@@ -1,7 +1,7 @@
 import { CLASS_COLORS, DURATION_OPTIONS, MAX_RAID_SIZE, ROLES } from './constants.js'
 import { gridFromHours, raidHours, validateDeadline, validateGuild } from './guild.js'
 import { addInterval, removeInterval } from './intervals.js'
-import { addDays, daysBetween, isIsoDate, mondayOf, todayIso } from './time.js'
+import { addDays, daysBetween, isIsoDate, raidWeekOf, todayIso } from './time.js'
 import { slotWindow } from './grid.js'
 import { getRaid, validateRaid } from './raids.js'
 import { governing, pausedIn, templateFromRanges, templateRanges } from './availability-template.js'
@@ -46,7 +46,7 @@ import { own } from './ids.js'
  * }} AppState
  */
 
-export const STATE_VERSION = 7
+export const STATE_VERSION = 8
 
 const CHARACTER_FIELDS = [
   { key: 'name', label: 'Name', max: 30 },
@@ -278,7 +278,7 @@ export function setAbsenceDates(state, memberId, fromIso, toIso, absent) {
   if (span >= MAX_ABSENCE_DAYS) return { state, error: 'Choose an absence of one year or less.' }
 
   let next = state
-  for (let weekIso = mondayOf(fromIso); weekIso <= toIso; weekIso = addDays(weekIso, 7)) {
+  for (let weekIso = raidWeekOf(fromIso); weekIso <= toIso; weekIso = addDays(weekIso, 7)) {
     const days = Array.from({ length: 7 }, (_, d) => addDays(weekIso, d)).filter(
       (dateIso) => dateIso >= fromIso && dateIso <= toIso,
     )
@@ -361,7 +361,7 @@ export function saveAvailabilityTemplate(state, weekIso, memberId, now = Date.no
   const existing = own(state.templates, memberId)
   // Only one older schedule is kept. When saving for a later week, keep the one covering this
   // week, since this week's check-ins may already be closed; weeks in between then use it too.
-  const thisWeek = mondayOf(todayIso(state.guild.timezone, now))
+  const thisWeek = raidWeekOf(todayIso(state.guild.timezone, now))
   const weekBefore = governing(existing, addDays(weekIso, -7))
   const previous = weekIso > thisWeek ? (governing(existing, thisWeek) ?? weekBefore) : weekBefore
   const template = {
@@ -394,8 +394,8 @@ export function pauseAvailabilityTemplate(state, memberId, fromWeek, untilWeek =
   if (!template) return { state, error: 'Save a usual schedule first.' }
   if (!isIsoDate(fromWeek) || (untilWeek !== null && !isIsoDate(untilWeek)))
     return { state, error: 'Choose valid weeks.' }
-  const from = mondayOf(fromWeek)
-  const until = untilWeek === null ? null : mondayOf(untilWeek)
+  const from = raidWeekOf(fromWeek)
+  const until = untilWeek === null ? null : raidWeekOf(untilWeek)
   if (until !== null && until <= from) return { state, error: 'Resume after the pause starts.' }
   const pause = (schedule) => ({
     ...withoutPause(schedule),
@@ -409,7 +409,7 @@ export function pauseAvailabilityTemplate(state, memberId, fromWeek, untilWeek =
 export function resumeAvailabilityTemplate(state, memberId, weekIso) {
   const template = own(state.templates, memberId)
   if (!template?.pausedFrom) return state
-  const week = mondayOf(weekIso)
+  const week = raidWeekOf(weekIso)
   const resume = (schedule) =>
     !schedule.pausedFrom || schedule.pausedFrom >= week
       ? withoutPause(schedule)
@@ -430,7 +430,7 @@ export function setAvailabilityTemplateEnd(state, memberId, endWeek) {
     return { state: withTemplate(state, memberId, rest) }
   }
   if (!isIsoDate(endWeek)) return { state, error: 'Choose a valid week.' }
-  const last = mondayOf(endWeek)
+  const last = raidWeekOf(endWeek)
   if (last < template.fromWeek) return { state, error: 'Choose a week from when the schedule starts.' }
   return { state: withTemplate(state, memberId, { ...template, endWeek: last }) }
 }
@@ -513,7 +513,7 @@ export function tracksAttendance(state) {
 
 export function setCurrentWeek(state, dateIso) {
   if (!isIsoDate(dateIso)) return state
-  return { ...state, currentWeek: mondayOf(dateIso) }
+  return { ...state, currentWeek: raidWeekOf(dateIso) }
 }
 
 export function validateCharacter(input) {

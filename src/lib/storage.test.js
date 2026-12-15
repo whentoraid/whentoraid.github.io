@@ -18,7 +18,8 @@ import {
   watchOtherTabs,
 } from './storage.js'
 
-const RANGE = { start: 1000, end: 2000 }
+// Tuesday evening in the seed guild (Los Angeles, day starts at noon), so it stays in the Oct 6 week.
+const RANGE = { start: Date.parse('2026-10-07T01:00:00Z'), end: Date.parse('2026-10-07T02:00:00Z') }
 
 function stateWithPlan() {
   const state = createSeedState()
@@ -53,7 +54,7 @@ describe('migrateState', () => {
   test('v3 submitted check-ins stay checked in', () => {
     const migrated = migrateState(v3State({ m0: { submitted: true, ranges: [RANGE], declined: [] } }))
     expect(migrated.version).toBe(STATE_VERSION)
-    expect(migrated.weeks['2026-10-05'].checkins.m0).toEqual({
+    expect(migrated.weeks['2026-10-06'].checkins.m0).toMatchObject({
       checkedIn: true,
       ranges: [RANGE],
       declined: [],
@@ -68,7 +69,7 @@ describe('migrateState', () => {
         m2: { submitted: false, ranges: [], declined: [] },
       }),
     )
-    const { checkins } = migrated.weeks['2026-10-05']
+    const { checkins } = migrated.weeks['2026-10-06']
     expect(checkins.m0.checkedIn).toBe(true)
     expect(checkins.m1.checkedIn).toBe(true)
     expect(checkins.m2.checkedIn).toBe(false)
@@ -114,7 +115,7 @@ describe('loadState', () => {
     )
     const loaded = loadState()
     expect(loaded.version).toBe(STATE_VERSION)
-    expect(loaded.weeks['2026-10-05'].checkins.m0.checkedIn).toBe(true)
+    expect(loaded.weeks['2026-10-06'].checkins.m0.checkedIn).toBe(true)
   })
 
   test('returns null for corrupt data', () => {

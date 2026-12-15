@@ -9,14 +9,14 @@ import {
   revokeCalendarSubscription,
 } from '../src/lib/raid-services.js'
 import { createSeedState, SEED_WEEK } from '../src/lib/seed.js'
-import { addDays, daysBetween, mondayOf, todayIso } from '../src/lib/time.js'
+import { addDays, daysBetween, raidWeekOf, todayIso } from '../src/lib/time.js'
 import { discordId, signedInPlayer } from './setup.js'
 
 /**
  * The Edge Functions, served by `npx supabase functions serve`. Skipped when they are not running,
  * so the rest of the integration suite still runs against just the database.
  */
-const THIS_WEEK = mondayOf(todayIso('UTC'))
+const THIS_WEEK = raidWeekOf(todayIso('UTC'))
 const functionsUp = await fetch(`${localSupabase().apiUrl}/functions/v1/raid-calendar?token=x`)
   .then((response) => response.status === 404)
   .catch(() => false)

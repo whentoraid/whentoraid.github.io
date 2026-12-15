@@ -39,7 +39,7 @@ select public.apply_guild_changes((select id from g), 0,
           'name','Emberfall','realm','Whitemane','spec','Holy','class','Priest','role','Healer',
           'main',false,'retired',false,'position',1))),
     jsonb_build_object('table','plans','kind','upsert','rows',
-      jsonb_build_array(jsonb_build_object('guild_id',(select id from g),'week','2026-10-05',
+      jsonb_build_array(jsonb_build_object('guild_id',(select id from g),'week','2026-10-06',
         'raid_id','raid-20','start',1,
         'team','[{"memberId":"m-player","characterId":"c-alt","role":"Healer"}]'::jsonb,
         'locked','[]'::jsonb,'attendance','{}'::jsonb,'cancelled',false,'published',null)))

@@ -7,7 +7,7 @@ import { plannerPlayers } from './planning.js'
 import { planWindow } from './raid-workflow.js'
 import { seriesOccurrences } from './raid-series.js'
 import { stableJson } from './remote/rows.js'
-import { addDays, mondayOf, todayIso } from './time.js'
+import { addDays, raidWeekOf, todayIso } from './time.js'
 
 /** Weeks the dashboard looks ahead, this week included. */
 export const DASHBOARD_WEEKS = 4
@@ -117,7 +117,7 @@ function isListed(state, weekIso, raid, index) {
  * @returns {DashboardWeek[]}
  */
 export function officerDashboard(state, now = Date.now(), weeks = DASHBOARD_WEEKS) {
-  const thisWeek = mondayOf(todayIso(state.guild.timezone, now))
+  const thisWeek = raidWeekOf(todayIso(state.guild.timezone, now))
   return Array.from({ length: weeks }, (_, i) => addDays(thisWeek, 7 * i)).map((weekIso, i) => ({
     weekIso,
     waiting: i < ALWAYS_SHOWN_WEEKS ? waitingOn(state, weekIso).length : null,

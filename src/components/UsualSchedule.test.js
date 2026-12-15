@@ -11,7 +11,7 @@ const NEXT = addDays(SEED_WEEK, 7)
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(Date.parse('2026-09-28T12:00:00Z'))
+  vi.setSystemTime(Date.parse('2026-09-29T12:00:00Z'))
   app.data = saveAvailabilityTemplate(createSeedState(), SEED_WEEK, 'm0')
 })
 
@@ -33,18 +33,18 @@ test('taking a break warns about a published place, then counts the paused weeks
   }
   render(UsualSchedulePause, { memberId: 'm0' })
   const pause = screen.getByRole('region', { name: 'Pause whole weeks' })
-  expect(within(pause).getByText(/You’re on the roster for 20-player Raid \(Sep 28\)/)).toBeTruthy()
+  expect(within(pause).getByText(/You’re on the roster for 20-player Raid \(Sep 29\)/)).toBeTruthy()
   await fireEvent.change(within(pause).getByLabelText('Resume on (optional)'), {
     target: { value: addDays(NEXT, 7) },
   })
-  expect(within(pause).getByText(/2 weeks \(Sep 28 – Oct 11\) count as away/)).toBeTruthy()
+  expect(within(pause).getByText(/2 weeks \(Sep 29 – Oct 12\) count as away/)).toBeTruthy()
   await fireEvent.click(within(pause).getByRole('button', { name: 'Pause usual schedule' }))
   expect(getCheckin(app.data, NEXT, 'm0')).toMatchObject({ checkedIn: true, ranges: [], paused: true })
   expect(within(pause).getByRole('status').textContent).toMatch(
-    /Paused from the week of Sep 28 until the week of Oct 12/,
+    /Paused from the week of Sep 29 until the week of Oct 13/,
   )
 
-  await fireEvent.click(within(pause).getByRole('button', { name: 'Resume from the week of Sep 28' }))
+  await fireEvent.click(within(pause).getByRole('button', { name: 'Resume from the week of Sep 29' }))
   expect(app.data.templates.m0.pausedFrom).toBeUndefined()
 })
 
@@ -65,5 +65,5 @@ test('the review interval and Still right are saved on the schedule', async () =
   await fireEvent.change(within(review).getByLabelText(/Ask me again every/), { target: { value: '12' } })
   expect(app.data.templates.m0.reviewWeeks).toBe(12)
   await fireEvent.click(within(review).getByRole('button', { name: 'Still right' }))
-  expect(app.data.templates.m0.confirmedAt).toBe('2026-09-28')
+  expect(app.data.templates.m0.confirmedAt).toBe('2026-09-29')
 })

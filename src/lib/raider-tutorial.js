@@ -1,4 +1,4 @@
-import { mondayOf, todayIso } from './time.js'
+import { raidWeekOf, todayIso } from './time.js'
 
 const PREFIX = 'whentoraid-raider-tutorial:'
 
@@ -25,5 +25,5 @@ export function saveTutorial(scope, status, step) {
 
 /** The week the tutorial sends a player to: this week, which players can always change. */
 export function tutorialWeek(state, now = Date.now()) {
-  return mondayOf(todayIso(state.guild.timezone, now))
+  return raidWeekOf(todayIso(state.guild.timezone, now))
 }

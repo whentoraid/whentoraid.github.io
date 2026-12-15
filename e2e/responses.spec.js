@@ -6,7 +6,7 @@ test('a player marks tentative, confirms, then reports a problem for an officer 
   page,
 }) => {
   // The fixture's week, before its raid nights, so the published raid is still upcoming.
-  await page.clock.setFixedTime(new Date('2026-09-28T12:00:00Z'))
+  await page.clock.setFixedTime(new Date('2026-09-29T12:00:00Z'))
   await page.addInitScript(
     (state) => localStorage.setItem('whentoraid-v3', JSON.stringify(state)),
     createSeedState(),

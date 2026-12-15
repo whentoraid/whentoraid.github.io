@@ -4,6 +4,7 @@ import { isSafeId } from './ids.js'
 import { STATE_VERSION } from './model.js'
 import { addDays, isIsoDate } from './time.js'
 import { DEFAULT_RAID_ID, defaultRaids, validateRaid } from './raids.js'
+import { migrateRaidWeeks } from './raid-week-migration.js'
 
 const STORAGE_KEY = 'whentoraid-v3'
 /** Where unreadable saved data is kept, so a fresh setup cannot overwrite it. */
@@ -62,7 +63,7 @@ function migrateV6(state) {
   return { ...state, version: 7, templates: {} }
 }
 
-const MIGRATIONS = { 3: migrateV3, 4: migrateV4, 5: migrateV5, 6: migrateV6 }
+const MIGRATIONS = { 3: migrateV3, 4: migrateV4, 5: migrateV5, 6: migrateV6, 7: migrateRaidWeeks }
 
 /** Bring older saved state up to the current version, one step at a time. Unknown versions pass through. */
 export function migrateState(value) {

@@ -5,7 +5,7 @@ import { navigate } from './helpers.js'
 
 test.skip(!RAIDER_TUTORIAL, 'Raider tutorial is turned off in src/lib/features.js.')
 
-async function seed(page, { now = '2026-09-28T12:00:00Z' } = {}) {
+async function seed(page, { now = '2026-09-29T12:00:00Z' } = {}) {
   const state = createSeedState()
   state.characters = state.characters.filter((character) => character.memberId !== state.currentMemberId)
   state.weeks = {}
@@ -64,8 +64,19 @@ test('a late join after the deadline can still paint this week', async ({ page }
   await tutorial.getByRole('button', { name: 'Set my availability' }).click()
   await expect(page.getByRole('heading', { name: 'When can you raid?' })).toBeVisible()
   await expect(page.getByText(/is locked/)).toHaveCount(0)
-  await page.getByLabel('Edit Mon availability', { exact: true }).click()
-  await page.getByRole('button', { name: 'Add times for Mon' }).click()
+  await expect(page.getByRole('button', { name: 'Paint grid', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page
+    .getByRole('button', { name: / unavailable$/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'Save my schedule' }).click()
+  const done = page.getByRole('dialog', { name: 'Quest complete' })
+  await expect(done).toContainText('Your schedule is saved')
+  await done.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.getByRole('button', { name: '✓ Schedule saved' })).toBeVisible()
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('whentoraid-v3')))
   expect(saved.weeks[SEED_WEEK].checkins[saved.currentMemberId].ranges.length).toBeGreaterThan(0)
 })

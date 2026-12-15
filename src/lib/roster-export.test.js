@@ -16,7 +16,7 @@ describe('rosterText', () => {
     const state = createSeedState()
     const { plan, players } = plannerContext(state)
     const text = rosterText(state, plan, players)
-    expect(text).toContain('WhenToRaid — week of 2026-09-28')
+    expect(text).toContain('WhenToRaid — week of 2026-09-29')
     expect(text).toContain('Fri · ')
     const rosterLines = text.split('\n').filter((line) => /^(Tank|Healer|DPS): /.test(line))
     expect(rosterLines).toHaveLength(plan.team.length)

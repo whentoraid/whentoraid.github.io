@@ -13,8 +13,8 @@ vi.mock('../lib/record-flags.svelte.js', () => ({
 
 const flags = await import('../lib/record-flags.svelte.js')
 const { default: RaidRecord } = await import('./RaidRecord.svelte')
-const PREVIOUS = '2026-09-21'
-const NOW = Date.parse('2026-09-28T12:00:00Z')
+const PREVIOUS = '2026-09-22'
+const NOW = Date.parse('2026-09-29T12:00:00Z')
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -38,7 +38,7 @@ beforeEach(() => {
   flags.recordFlags.rows = []
 })
 
-const props = { memberId: 'm0', thisWeek: '2026-09-28', now: NOW }
+const props = { memberId: 'm0', thisWeek: '2026-09-29', now: NOW }
 
 test('a player reports a mistake without changing the record', async () => {
   flags.flagRecord.mockResolvedValue('f1')

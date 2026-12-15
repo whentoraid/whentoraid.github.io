@@ -1,7 +1,7 @@
 import { DEFAULT_CHECKIN_DEADLINE, gridFromHours, validateGuild } from './guild.js'
 import { addMember } from './members.js'
 import { STATE_VERSION } from './model.js'
-import { mondayOf, todayIso } from './time.js'
+import { raidWeekOf, todayIso } from './time.js'
 import { DEFAULT_RAID_ID, defaultRaids } from './raids.js'
 
 /** Starting raid shape for a new guild: 2 tanks, 4 healers, 14 damage, 3 hours. Officers can change it. */
@@ -29,7 +29,7 @@ export function createGuildState(input, { now = Date.now(), makeId } = {}) {
 
   const empty = {
     version: STATE_VERSION,
-    currentWeek: mondayOf(todayIso(timezone, now)),
+    currentWeek: raidWeekOf(todayIso(timezone, now)),
     currentMemberId: '',
     currentRaidId: DEFAULT_RAID_ID,
     guild: {

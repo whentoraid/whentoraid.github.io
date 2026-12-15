@@ -13,7 +13,10 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('the sample week suggests a full raid and groups the bench', async ({ page }) => {
-  const top = page.getByRole('button', { name: /TOP SUGGESTION/ })
+  const top = page
+    .getByRole('region', { name: 'Raid time options' })
+    .getByRole('button', { name: /roles filled/ })
+    .nth(0)
   await expect(top).toContainText('20 / 20 roles filled')
   await page.getByRole('tab', { name: /^Roster/ }).click()
   await expand(page, 'On the bench')
@@ -56,7 +59,7 @@ test('download the raid as a calendar file', async ({ page }) => {
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Add to calendar (.ics)' }).click(),
   ])
-  expect(download.suggestedFilename()).toBe('whentoraid-raid-20-2026-09-28.ics')
+  expect(download.suggestedFilename()).toBe('whentoraid-raid-20-2026-09-29.ics')
 })
 
 test('the availability map can be driven from the keyboard', async ({ page, isMobile }) => {

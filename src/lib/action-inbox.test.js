@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { memberActions, raidAnchor } from './action-inbox.js'
 import { createSeedState, SEED_WEEK } from './seed.js'
 
-const NOW = Date.parse('2026-09-28T12:00:00Z')
+const NOW = Date.parse('2026-09-29T12:00:00Z')
 const START = Date.parse('2026-10-02T23:30:00Z')
 const KEY = `${SEED_WEEK}:raid-20`
 let state
@@ -28,7 +28,7 @@ const offer = (overrides) => ({
   week: SEED_WEEK,
   raid_id: 'raid-20',
   status: 'open',
-  expires_at: '2026-09-28T15:00:00Z',
+  expires_at: '2026-09-29T15:00:00Z',
   ...overrides,
 })
 /** A player who has neither checked in this week nor kept a usual schedule. */
@@ -79,7 +79,7 @@ describe('a place offer', () => {
     const offers = [
       offer({ status: 'accepted' }),
       offer({ id: 'offer-2', status: 'filled' }),
-      offer({ id: 'offer-3', expires_at: '2026-09-28T11:00:00Z' }),
+      offer({ id: 'offer-3', expires_at: '2026-09-29T11:00:00Z' }),
     ]
     expect(kinds(memberActions(state, 'm1', { now: NOW, thisWeek: SEED_WEEK, offers }))).not.toContain(
       'offer',
@@ -91,7 +91,7 @@ describe('this week’s availability', () => {
   test('is asked for while the week is open and the player has not answered', () => {
     const actions = memberActions(withoutAnswer('m1'), 'm1', { now: NOW, thisWeek: SEED_WEEK })
     expect(actions.find((a) => a.kind === 'availability')?.title).toBe(
-      'Give your availability for Sep 28 – Oct 4',
+      'Give your availability for Sep 29 – Oct 5',
     )
   })
 

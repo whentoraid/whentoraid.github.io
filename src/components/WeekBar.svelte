@@ -3,21 +3,21 @@
   import { display, displayZone, setLocalTime, viewerZone } from '../lib/display.svelte.js'
   import { formatRowLabel, rowLabelsVary } from '../lib/grid.js'
   import { setCurrentWeek } from '../lib/model.js'
-  import { addDays, daysBetween, formatMonthDay, formatWeekRange, mondayOf, todayIso } from '../lib/time.js'
+  import { addDays, daysBetween, formatMonthDay, formatWeekRange, raidWeekOf, todayIso } from '../lib/time.js'
 
   const DAYS_PER_WEEK = 7
   const RELATIVE = { [-DAYS_PER_WEEK]: 'Last week', 0: 'This week', [DAYS_PER_WEEK]: 'Next week' }
 
   const guild = $derived(app.data.guild)
   const weekIso = $derived(app.data.currentWeek)
-  const thisWeek = $derived(mondayOf(todayIso(guild.timezone)))
+  const thisWeek = $derived(raidWeekOf(todayIso(guild.timezone)))
   const zone = $derived(displayZone(guild))
   const labelsVary = $derived(rowLabelsVary(weekIso, guild, zone))
   const hoursLabel = $derived(
     `${formatRowLabel(weekIso, 0, guild, zone)}–${formatRowLabel(weekIso, guild.slotsPerDay, guild, zone)}`,
   )
 
-  /** "This week · Oct 19–25", so nobody has to work out where a Monday-dated week ends. */
+  /** "This week · Oct 19–25", so nobody has to work out where a Tuesday-dated week ends. */
   const weekLabel = $derived.by(() => {
     const relative = RELATIVE[daysBetween(thisWeek, weekIso)]
     return relative ? `${relative} · ${formatWeekRange(weekIso)}` : formatWeekRange(weekIso)
@@ -30,7 +30,7 @@
   function changeWeek(event) {
     const input = event.currentTarget
     goTo(input.value)
-    // Picking a mid-week date snaps to Monday; show the snapped date even if the week did not change.
+    // Picking a mid-week date snaps to Tuesday; show the snapped date even if the week did not change.
     input.value = app.data.currentWeek
   }
 </script>
@@ -42,7 +42,7 @@
       onclick={() => goTo(addDays(weekIso, -DAYS_PER_WEEK))}>‹</button
     >
     <label class="field">
-      <span>Week beginning</span>
+      <span>Week beginning ? Tuesday reset</span>
       <input type="date" value={weekIso} onchange={changeWeek} />
     </label>
     <button

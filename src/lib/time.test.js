@@ -2,11 +2,12 @@ import { describe, expect, test } from 'vitest'
 import { clampStartSlot, formatSession, sessionWindows, slotWindow } from './grid.js'
 import {
   addDays,
+  dayOffset,
   formatClock,
   formatWeekRange,
   isIsoDate,
   isValidTimeZone,
-  mondayOf,
+  raidWeekOf,
   todayIso,
   zonedTimeToUtc,
 } from './time.js'
@@ -51,10 +52,17 @@ describe('zonedTimeToUtc', () => {
 })
 
 describe('dates', () => {
-  test('mondayOf snaps any day to its week start', () => {
-    expect(mondayOf('2026-09-28')).toBe('2026-09-28')
-    expect(mondayOf('2026-10-01')).toBe('2026-09-28')
-    expect(mondayOf('2026-10-04')).toBe('2026-09-28')
+  test('raidWeekOf snaps any day to the Tuesday reset that starts its week', () => {
+    expect(raidWeekOf('2026-09-29')).toBe('2026-09-29')
+    expect(raidWeekOf('2026-10-01')).toBe('2026-09-29')
+    expect(raidWeekOf('2026-10-05')).toBe('2026-09-29')
+    expect(raidWeekOf('2027-01-04')).toBe('2026-12-29')
+  })
+
+  test('dayOffset places a calendar weekday (0 = Monday) inside a Tuesday week', () => {
+    expect(dayOffset('2026-09-29', 1)).toBe(0)
+    expect(dayOffset('2026-09-29', 4)).toBe(3)
+    expect(dayOffset('2026-09-29', 0)).toBe(6)
   })
 
   test('addDays crosses month boundaries', () => {

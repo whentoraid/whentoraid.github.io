@@ -18,7 +18,6 @@
   const needing = $derived(attentionCount(weeks))
   const raids = $derived(weeks.flatMap((week) => week.raids))
   const publishedCount = $derived(raids.filter((raid) => raid.status === 'published').length)
-  const checkedIn = $derived(app.data.members.length - (weeks[0]?.waiting ?? 0))
   let filter = $state('attention')
   const visibleWeeks = $derived(
     weeks
@@ -96,15 +95,6 @@
         >Rosters shared with players</small
       >
     </button>
-    <div class="checkin-metric">
-      <span class="metric-label"><Icon name="members" size={18} /> This week’s check-ins</span>
-      <strong>{checkedIn}<span> / {app.data.members.length}</span></strong>
-      <div class="metric-track" aria-hidden="true">
-        <span style:width={`${app.data.members.length ? (checkedIn / app.data.members.length) * 100 : 0}%`}
-        ></span>
-      </div>
-      <small>{weeks[0]?.waiting ?? 0} players still to answer</small>
-    </div>
   </div>
 
   <div class="heading">
@@ -147,6 +137,8 @@
       </div>
       <ul class="raid-queue">
         {#each week.raids as raid (raid.raidId)}
+          {@const nextAction =
+            raid.issues[0]?.action ?? (raid.status === 'published' ? RESPONSES_ACTION : null)}
           <li class="raid-row" data-row={rowKey(raid.weekIso, raid.raidId)}>
             <span class="raid-emblem" class:is-published={raid.status === 'published'}
               ><Icon name={raid.status === 'published' ? 'shield' : 'planner'} size={22} /></span
@@ -162,32 +154,34 @@
             >
             <div class="issues">
               {#if raid.issues.length}
-                <ul class="issue-list">
-                  {#each raid.issues as issue, i (i)}<li>
-                      <span>{issue.message}</span>
-                      <button
-                        class="text-button fix"
-                        onclick={() => open(raid.weekIso, raid.raidId, issue.action.intent)}
-                        aria-label={`${issue.action.label}: ${raid.raidName}, ${issue.message}`}
-                        >{issue.action.label}</button
-                      >
-                    </li>{/each}
-                </ul>
+                <span class="issue-summary">{raid.issues[0].message}</span>
+                {#if raid.issues.length > 1}
+                  <details class="more-issues">
+                    <summary>{raid.issues.length - 1} more to review</summary>
+                    <ul class="issue-list">
+                      {#each raid.issues.slice(1) as issue (issue.code)}
+                        <li>
+                          <span>{issue.message}</span>
+                          <button
+                            class="text-button fix"
+                            onclick={() => open(raid.weekIso, raid.raidId, issue.action.intent)}
+                            aria-label={`${issue.action.label}: ${raid.raidName}, ${issue.message}`}
+                            >{issue.action.label}</button
+                          >
+                        </li>
+                      {/each}
+                    </ul>
+                  </details>
+                {/if}
               {:else if raid.status !== 'cancelled'}
                 <span class="ok"><Icon name="check" size={14} /> Ready</span>
               {/if}
-              {#if raid.status === 'published'}<button
-                  class="text-button fix"
-                  onclick={() => open(raid.weekIso, raid.raidId, RESPONSES_ACTION.intent)}
-                  aria-label={`${RESPONSES_ACTION.label}: ${raid.raidName}, week of ${formatMonthDay(raid.weekIso)}`}
-                  >{RESPONSES_ACTION.label}</button
-                >{/if}
             </div>
             <button
               class="open-raid"
-              onclick={() => open(raid.weekIso, raid.raidId)}
-              aria-label={`Open ${raid.raidName}, week of ${formatMonthDay(raid.weekIso)}`}
-              >Open <Icon name="arrow" size={16} /></button
+              onclick={() => open(raid.weekIso, raid.raidId, nextAction?.intent)}
+              aria-label={`${nextAction?.label ?? 'Open raid'}: ${raid.raidName}, week of ${formatMonthDay(raid.weekIso)}`}
+              >{nextAction?.label ?? 'Open raid'} <Icon name="arrow" size={16} /></button
             >
           </li>
         {/each}
@@ -220,12 +214,11 @@
   }
   .workload {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 32px;
   }
-  .workload > button,
-  .checkin-metric {
+  .workload > button {
     text-align: left;
     padding: 20px;
     border: 1px solid var(--line);
@@ -266,25 +259,14 @@
   .workload .published-metric strong {
     color: var(--blue);
   }
-  .checkin-metric strong {
-    display: block;
-    color: var(--green);
-  }
-  .checkin-metric strong span {
+  .issue-summary {
+    font-size: 13px;
     color: var(--muted);
-    font-size: 16px;
   }
-  .metric-track {
-    height: 3px;
-    background: var(--line);
-    margin: 9px 0;
-    border-radius: 3px;
-    overflow: hidden;
-  }
-  .metric-track span {
-    display: block;
-    height: 100%;
-    background: var(--green);
+  .more-issues summary {
+    min-height: 44px;
+    padding-block: 10px;
+    font-size: 13px;
   }
   .filter-summary {
     display: flex;
@@ -450,8 +432,7 @@
       gap: 6px;
       margin-bottom: 18px;
     }
-    .workload > button,
-    .checkin-metric {
+    .workload > button {
       padding: 10px 12px;
       display: flex;
       align-items: center;
@@ -467,8 +448,7 @@
       font-size: 22px;
       margin: 0;
     }
-    .workload small,
-    .metric-track {
+    .workload small {
       display: none;
     }
     .raid-row {

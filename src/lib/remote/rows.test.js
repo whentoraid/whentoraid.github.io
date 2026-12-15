@@ -50,7 +50,7 @@ describe('stateToRows and rowsToState', () => {
 
   test('the week and acting-as player are per viewer and never stored', () => {
     const state = createSeedState()
-    const moved = { ...state, currentWeek: '2026-11-02', currentMemberId: state.members[3].id }
+    const moved = { ...state, currentWeek: '2026-11-03', currentMemberId: state.members[3].id }
     expect(diffRows(stateToRows(state, GUILD), stateToRows(moved, GUILD))).toEqual([])
   })
 })
@@ -111,9 +111,9 @@ describe('diffRows', () => {
   })
 
   test('adds a plan', () => {
-    const after = setPlan(before, '2026-10-05', { start: 1000, team: [] })
+    const after = setPlan(before, '2026-10-06', { start: 1000, team: [] })
     const [op] = diffRows(rowsBefore, stateToRows(after, GUILD))
-    expect(op).toMatchObject({ table: 'plans', kind: 'upsert', rows: [{ week: '2026-10-05', start: 1000 }] })
+    expect(op).toMatchObject({ table: 'plans', kind: 'upsert', rows: [{ week: '2026-10-06', start: 1000 }] })
   })
 
   test('ignores key order from jsonb', () => {
@@ -137,9 +137,9 @@ describe('helpers', () => {
       members: [],
       characters: [],
       plans: [],
-      checkins: [{ week: '2026-01-05' }, { week: '2026-09-28' }],
+      checkins: [{ week: '2026-01-06' }, { week: '2026-09-29' }],
     }
-    expect(recentRows(rows, '2026-07-06').checkins).toEqual([{ week: '2026-09-28' }])
+    expect(recentRows(rows, '2026-07-07').checkins).toEqual([{ week: '2026-09-29' }])
   })
 })
 

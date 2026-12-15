@@ -7,7 +7,7 @@ import Officer from './Officer.svelte'
 beforeEach(() => {
   localStorage.clear()
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(Date.parse('2026-09-28T12:00:00Z'))
+  vi.setSystemTime(Date.parse('2026-09-29T12:00:00Z'))
   app.data = createSeedState()
   const start = Date.parse('2026-10-02T23:30:00Z')
   app.data.weeks[SEED_WEEK].plans['raid-20'] = {
@@ -27,6 +27,7 @@ afterEach(() => vi.useRealTimers())
 test('a dashboard issue opens the planner at the tool that resolves it', async () => {
   render(Officer)
   const dashboard = screen.getByRole('region', { name: 'Officer dashboard' })
+  await fireEvent.click(within(dashboard).getAllByText(/more to review/)[0])
   await fireEvent.click(
     within(dashboard).getByRole('button', { name: /^Find Tank candidates: 20-player Raid/ }),
   )
